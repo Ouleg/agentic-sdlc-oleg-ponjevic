@@ -13,6 +13,10 @@ class Validator:
             raise ValidationError(
                 f"start position ({start.x}, {start.y}) is outside the grid"
             )
+        if start in grid.obstacles:
+            raise ValidationError(
+                f"start position ({start.x}, {start.y}) is on an obstacle"
+            )
         # The commands may be the raw Command String (validated before parsing)
         # or an already-parsed Command List; both carry the F/L/R characters.
         for command in request.commands:

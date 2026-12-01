@@ -47,3 +47,22 @@ def test_input_be_001_1_s2_start_position_outside_the_grid_raises_validation_err
 
     # THEN
     assert exc_info.value.message
+
+
+def test_input_be_001_1_s3_start_position_on_an_obstacle_raises_validation_error():
+    """INPUT-BE-001.1-S3"""
+    # GIVEN
+    request = SimulationRequest(
+        start=Position(1, 1),
+        heading=Heading.N,
+        grid=Grid(width=3, height=3, obstacles=frozenset({Position(1, 1)})),
+        commands="",
+    )
+    validator = Validator()
+
+    # WHEN
+    with pytest.raises(ValidationError) as exc_info:
+        validator.validate(request)
+
+    # THEN
+    assert exc_info.value.message
