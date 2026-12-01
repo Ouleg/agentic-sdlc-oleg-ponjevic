@@ -120,6 +120,13 @@ def the_response_body_has_one_error_field_containing(context, text):
     assert text in body["error"]
 
 
+@then("the response body has exactly one error field")
+def the_response_body_has_exactly_one_error_field(context):
+    body = context["response"].json()
+    assert set(body.keys()) == {"error"}
+    assert isinstance(body["error"], str) and body["error"]
+
+
 @then("the response body has no result fields")
 def the_response_body_has_no_result_fields(context):
     body = context["response"].json()
