@@ -39,6 +39,28 @@ def test_input_be_001_2_s1_invalid_command_returns_400_and_never_executes(monkey
     assert spy.calls == 0
 
 
+def test_input_be_001_2_s2_start_position_outside_the_grid_returns_400():
+    """INPUT-BE-001.2-S2"""
+    # GIVEN
+    client = TestClient(app)
+
+    # WHEN
+    response = client.post(
+        "/simulate",
+        json={
+            "start": {"x": 3, "y": 0, "heading": "N"},
+            "grid": {"width": 3, "height": 3, "obstacles": []},
+            "commands": "F",
+        },
+    )
+
+    # THEN
+    assert response.status_code == 400
+    body = response.json()
+    assert set(body.keys()) == {"error"}
+    assert isinstance(body["error"], str) and body["error"]
+
+
 def test_nav_be_001_3_s1_valid_request_returns_the_simulation_result_as_json():
     """NAV-BE-001.3-S1"""
     # GIVEN
