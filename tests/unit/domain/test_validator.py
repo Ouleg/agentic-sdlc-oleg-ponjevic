@@ -86,3 +86,21 @@ def test_input_be_001_1_s4_empty_grid_raises_validation_error():
     # THEN
     assert exc_info.value.message
     assert "width" in exc_info.value.message
+
+
+def test_input_be_001_1_s5_an_empty_command_list_is_valid_and_does_not_raise():
+    """INPUT-BE-001.1-S5"""
+    # GIVEN
+    request = SimulationRequest(
+        start=Position(0, 0),
+        heading=Heading.N,
+        grid=Grid(width=3, height=3),
+        commands="",
+    )
+    validator = Validator()
+
+    # WHEN
+    result = validator.validate(request)
+
+    # THEN
+    assert result is None
