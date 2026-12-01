@@ -83,6 +83,30 @@ def test_input_be_001_2_s3_an_empty_grid_returns_400():
     assert isinstance(body["error"], str) and body["error"]
 
 
+def test_input_be_001_2_s4_an_empty_command_string_is_still_a_valid_request():
+    """INPUT-BE-001.2-S4"""
+    # GIVEN
+    client = TestClient(app)
+
+    # WHEN
+    response = client.post(
+        "/simulate",
+        json={
+            "start": {"x": 3, "y": 1, "heading": "W"},
+            "grid": {"width": 5, "height": 5, "obstacles": []},
+            "commands": "",
+        },
+    )
+
+    # THEN
+    assert response.status_code == 200
+    assert response.json() == {
+        "position": {"x": 3, "y": 1},
+        "heading": "W",
+        "blocked": [],
+    }
+
+
 def test_nav_be_001_3_s1_valid_request_returns_the_simulation_result_as_json():
     """NAV-BE-001.3-S1"""
     # GIVEN
