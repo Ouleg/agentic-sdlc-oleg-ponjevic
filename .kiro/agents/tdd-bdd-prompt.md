@@ -115,8 +115,8 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app kata-tests pyt
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app kata-tests pytest -p no:cacheprovider tests/ -q --tb=short
 ```
 
-- Whenever `requirements.txt` or `Dockerfile` changes (e.g. adding `fastapi`, `httpx` or `pytest-bdd` with pinned versions), rebuild first: `docker build -t kata-tests .`
-- Before the last commit of a story, run the full clean check without the mount: `docker build -t kata-tests . && docker run --rm kata-tests`
+- Whenever `requirements.txt` or `Dockerfile` changes (e.g. adding `fastapi`, `httpx` or `pytest-bdd` with pinned versions), rebuild first: `docker build --target test -t kata-tests .`
+- Before the last commit of a story, run the full clean check without the mount: `docker build --target test -t kata-tests . && docker run --rm kata-tests`
 
 ## Test feedback (postToolUse hook)
 

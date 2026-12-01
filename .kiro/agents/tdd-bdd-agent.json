@@ -19,7 +19,7 @@
     "postToolUse": [
       {
         "matcher": "fs_write",
-        "command": "docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD\":/app -w /app kata-tests pytest -p no:cacheprovider tests/ -q --tb=short 2>&1 | tail -20"
+        "command": "docker build --target test -t kata-tests . && docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD\":/app -w /app kata-tests pytest -p no:cacheprovider tests/ -q --tb=short 2>&1 | tail -20"
       }
     ]
   }
