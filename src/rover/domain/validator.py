@@ -9,6 +9,8 @@ class Validator:
     def validate(self, request: SimulationRequest) -> None:
         start = request.start
         grid = request.grid
+        if grid.width < 1 or grid.height < 1:
+            raise ValidationError("grid width and height must be at least 1")
         if not (0 <= start.x < grid.width and 0 <= start.y < grid.height):
             raise ValidationError(
                 f"start position ({start.x}, {start.y}) is outside the grid"

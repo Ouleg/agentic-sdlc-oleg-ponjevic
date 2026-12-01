@@ -66,3 +66,23 @@ def test_input_be_001_1_s3_start_position_on_an_obstacle_raises_validation_error
 
     # THEN
     assert exc_info.value.message
+
+
+def test_input_be_001_1_s4_empty_grid_raises_validation_error():
+    """INPUT-BE-001.1-S4"""
+    # GIVEN
+    request = SimulationRequest(
+        start=Position(0, 0),
+        heading=Heading.N,
+        grid=Grid(width=0, height=5),
+        commands="F",
+    )
+    validator = Validator()
+
+    # WHEN
+    with pytest.raises(ValidationError) as exc_info:
+        validator.validate(request)
+
+    # THEN
+    assert exc_info.value.message
+    assert "width" in exc_info.value.message
