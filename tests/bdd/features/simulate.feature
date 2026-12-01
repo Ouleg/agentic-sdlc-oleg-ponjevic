@@ -78,3 +78,16 @@ Feature: Execute a command sequence
     Then the response status is 400
     And the response body has exactly one error field
     And the response body has no result fields
+
+  Scenario: An empty grid is rejected
+    Given the Rover Service is running
+    And a 0 × 5 grid with no obstacles
+    And the rover starts at (0, 0) heading N
+    And the Command String is "F"
+    When I send POST /simulate with the JSON body
+      """
+      {"start": {"x": 0, "y": 0, "heading": "N"}, "grid": {"width": 0, "height": 5, "obstacles": []}, "commands": "F"}
+      """
+    Then the response status is 400
+    And the response body has exactly one error field
+    And the response body has no result fields
