@@ -1,6 +1,42 @@
 from fastapi.testclient import TestClient
 
+from rover.adapters import route as route_module
 from rover.main import app
+
+
+def test_input_be_001_2_s1_invalid_command_returns_400_and_never_executes(monkeypatch):
+    """INPUT-BE-001.2-S1"""
+    # GIVEN
+    client = TestClient(app, raise_server_exceptions=False)
+
+    class SpyExecutor:
+        def __init__(self):
+            self.calls = 0
+
+        def execute(self, request):
+            self.calls += 1
+            raise AssertionError("execute must not be called on invalid input")
+
+    spy = SpyExecutor()
+    monkeypatch.setattr(route_module, "_executor", spy)
+
+    # WHEN
+    response = client.post(
+        "/simulate",
+        json={
+            "start": {"x": 0, "y": 0, "heading": "N"},
+            "grid": {"width": 3, "height": 3, "obstacles": []},
+            "commands": "FFX",
+        },
+    )
+
+    # THEN
+    assert response.status_code == 400
+    body = response.json()
+    assert set(body.keys()) == {"error"}
+    assert isinstance(body["error"], str) and body["error"]
+    assert "X" in body["error"]
+    assert spy.calls == 0
 
 
 def test_nav_be_001_3_s1_valid_request_returns_the_simulation_result_as_json():

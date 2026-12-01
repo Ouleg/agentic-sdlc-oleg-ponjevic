@@ -53,3 +53,31 @@ class LoggerAdapter:
                 "duration_ms": duration_ms,
             }
         )
+
+    def log_validation_error(
+        self,
+        request_id: str,
+        grid: Grid,
+        start: Position,
+        heading: Heading,
+        command_count: int,
+        error: str,
+        duration_ms: float,
+    ) -> None:
+        self._logger.warning(
+            {
+                "level": "WARNING",
+                "event": "validation_error",
+                "request_id": request_id,
+                "grid": {
+                    "width": grid.width,
+                    "height": grid.height,
+                    "obstacle_count": len(grid.obstacles),
+                },
+                "start": {"x": start.x, "y": start.y, "heading": heading.value},
+                "command_count": command_count,
+                "result": None,
+                "error": error,
+                "duration_ms": duration_ms,
+            }
+        )
