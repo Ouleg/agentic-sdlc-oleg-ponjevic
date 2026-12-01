@@ -50,3 +50,11 @@ class SimulationResult:
     position: Position
     heading: Heading
     blocked: list[BlockedMove] = field(default_factory=list)
+
+
+class ValidationError(Exception):
+    """Raised by the Validator when input violates FR-7 (Ch. 5.2, Ch. 8.1)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message

@@ -52,3 +52,42 @@ Feature: Execute a command sequence
     And the final heading is W
     And the blocked list is exactly [{"index": 0, "reason": "boundary"}, {"index": 1, "reason": "boundary"}, {"index": 3, "reason": "boundary"}, {"index": 4, "reason": "boundary"}, {"index": 6, "reason": "boundary"}, {"index": 7, "reason": "boundary"}]
     And the turns at indices 2 (L) and 5 (R) are executed between blocks
+
+  Scenario: An unknown command character is rejected
+    Given the Rover Service is running
+    And a 3 × 3 grid with no obstacles
+    And the rover starts at (0, 0) heading N
+    And the Command String is "FFX"
+    When I send POST /simulate with the JSON body
+      """
+      {"start": {"x": 0, "y": 0, "heading": "N"}, "grid": {"width": 3, "height": 3, "obstacles": []}, "commands": "FFX"}
+      """
+    Then the response status is 400
+    And the response body has exactly one error field containing "X"
+    And the response body has no result fields
+
+  Scenario: A start position on an obstacle is rejected
+    Given the Rover Service is running
+    And a 3 × 3 grid with one obstacle at (1, 1)
+    And the rover starts at (1, 1) heading N
+    And the Command String is "F"
+    When I send POST /simulate with the JSON body
+      """
+      {"start": {"x": 1, "y": 1, "heading": "N"}, "grid": {"width": 3, "height": 3, "obstacles": [{"x": 1, "y": 1}]}, "commands": "F"}
+      """
+    Then the response status is 400
+    And the response body has exactly one error field
+    And the response body has no result fields
+
+  Scenario: An empty grid is rejected
+    Given the Rover Service is running
+    And a 0 × 5 grid with no obstacles
+    And the rover starts at (0, 0) heading N
+    And the Command String is "F"
+    When I send POST /simulate with the JSON body
+      """
+      {"start": {"x": 0, "y": 0, "heading": "N"}, "grid": {"width": 0, "height": 5, "obstacles": []}, "commands": "F"}
+      """
+    Then the response status is 400
+    And the response body has exactly one error field
+    And the response body has no result fields

@@ -109,3 +109,27 @@ def the_turns_between_blocks_are_executed(context):
     assert 2 not in blocked_indices
     assert 5 not in blocked_indices
     assert result["heading"] == "W"
+
+
+@then(
+    parsers.parse('the response body has exactly one error field containing "{text}"')
+)
+def the_response_body_has_one_error_field_containing(context, text):
+    body = context["response"].json()
+    assert set(body.keys()) == {"error"}
+    assert text in body["error"]
+
+
+@then("the response body has exactly one error field")
+def the_response_body_has_exactly_one_error_field(context):
+    body = context["response"].json()
+    assert set(body.keys()) == {"error"}
+    assert isinstance(body["error"], str) and body["error"]
+
+
+@then("the response body has no result fields")
+def the_response_body_has_no_result_fields(context):
+    body = context["response"].json()
+    assert "position" not in body
+    assert "heading" not in body
+    assert "blocked" not in body
