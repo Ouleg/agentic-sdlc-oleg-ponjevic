@@ -81,3 +81,22 @@ class LoggerAdapter:
                 "duration_ms": duration_ms,
             }
         )
+
+    def log_payload_too_large(
+        self,
+        request_id: str,
+        error: str,
+        duration_ms: float,
+    ) -> None:
+        # The body is rejected before deserialisation, so grid, start and
+        # command_count cannot be known and are omitted (Ch. 8.1, ADR-010).
+        self._logger.warning(
+            {
+                "level": "WARNING",
+                "event": "payload_too_large",
+                "request_id": request_id,
+                "result": None,
+                "error": error,
+                "duration_ms": duration_ms,
+            }
+        )
