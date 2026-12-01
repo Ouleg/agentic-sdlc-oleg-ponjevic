@@ -7,6 +7,12 @@ _ALLOWED_COMMANDS = {"F", "L", "R"}
 
 class Validator:
     def validate(self, request: SimulationRequest) -> None:
+        start = request.start
+        grid = request.grid
+        if not (0 <= start.x < grid.width and 0 <= start.y < grid.height):
+            raise ValidationError(
+                f"start position ({start.x}, {start.y}) is outside the grid"
+            )
         # The commands may be the raw Command String (validated before parsing)
         # or an already-parsed Command List; both carry the F/L/R characters.
         for command in request.commands:
