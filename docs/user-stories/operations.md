@@ -13,7 +13,7 @@ Domain: `OPS` (Operations). Image tags follow Ch. 7.4 and the Glossary: `ghcr.io
 **Architecture:** GitHub Actions and GHCR nodes (Ch. 7.2) · Image registry and access (Ch. 7.4) · Deployment pipeline stages 1–7 (Ch. 7.5) · QR-05, QR-06 (Ch. 10) · OC-4 · TC-3 · ADR-006 · ADR-009
 **Priority:** 4 · Supporting
 **Depends on:** NAV-STORY-001 (provides the Rover Service, `Dockerfile` and `docker-compose.yml` that the pipeline builds)
-**Implementation order:** OPS-INFRA-003.1 → OPS-INFRA-003.2 → end-to-end scenarios below
+**Implementation order:** OPS-INFRA-003.1 → OPS-INFRA-003.2 → NAV-INFRA-001.3 (reused, incl. S5) → end-to-end scenarios below
 
 ### SCENARIO 1: A merge to main publishes both image tags without manual steps
 
@@ -79,7 +79,7 @@ Not applicable - no application component changes; the workflow builds and smoke
 **I WANT** a workflow YAML that runs checks and tests, builds the image and pushes it to GHCR after a merge to `main`
 **SO THAT** publishing an image tag is the automatic release action
 
-**Architecture:** Ch. 7.2 (GitHub Actions, GHCR) · Ch. 7.4 (registry access, tags) · Ch. 7.5 stages 1–7 · TC-3 · OC-4 · ADR-006 · ADR-009 · QR-06
+**Architecture:** Ch. 7.2 (GitHub Actions, GHCR) · Ch. 7.4 (registry access, tags) · Ch. 7.5 stages 1–7 · TC-3 · OC-4 · ADR-006 · ADR-009 · QR-06 · default `Dockerfile` target is `runtime`; the test target is built with `docker build --target test` (NAV-INFRA-001.3-S5)
 
 ##### SCENARIO 1: A PR run executes stages 1–4 and a build check but no push
 
@@ -114,6 +114,24 @@ Not applicable - no application component changes; the workflow builds and smoke
 * Stage 6 runs `docker push ghcr.io/OWNER/rover-service:1a2b3c4`
 * GHCR holds `ghcr.io/OWNER/rover-service:1a2b3c4` and `ghcr.io/OWNER/rover-service:latest`
 * The run log contains no AWS credentials, SAM commands or cloud IAM configuration (ADR-009)
+
+##### ADDITIONAL SCENARIO S4: The pipeline uses the explicit test target and the runtime default target
+
+**Scenario ID**: OPS-INFRA-003.1-S4
+
+**GIVEN**
+* The repository is checked out on the CI runner with `Dockerfile`, `requirements.txt`, `src/` and `tests/` present
+* The `Dockerfile` default (last) stage is `runtime`
+
+**WHEN**
+* The workflow runs `docker build --target test -t mars-rover-tests .` followed by `docker run --rm mars-rover-tests`
+* The workflow then runs `docker build -t ghcr.io/OWNER/rover-service:1a2b3c4 .`
+
+**THEN**
+* The test-target build and run exit `0`, and the run output reports `N passed` with no `FAILED` or `ERROR`
+* The default-target build exits `0`
+* `docker image inspect ghcr.io/OWNER/rover-service:1a2b3c4 --format '{{.Config.Cmd}}'` contains `uvicorn`, not `pytest`
+* The run log contains no `sam`, `aws` or `cloudformation` command (ADR-009)
 
 ---
 
@@ -167,6 +185,7 @@ Not applicable - no asynchronous messaging: push and PR events start the workflo
 | OPS-STORY-003-S3 | OPS-STORY-003 | Ch. 7.5; QR-06; OC-4 | failure at stage 3, no push, `latest` unchanged |
 | OPS-INFRA-003.1-S1 | OPS-INFRA-003.1 → OPS-STORY-003 | Ch. 7.5 stages 1–5; Ch. 7.4; ADR-006 | exact commands success, no `docker push`, no tag |
 | OPS-INFRA-003.1-S2 | OPS-INFRA-003.1 → OPS-STORY-003 | Ch. 7.5 stages 5–6, Ch. 7.4; ADR-009 | stages 1→7, SHA + `latest` pushed, no cloud config |
+| OPS-INFRA-003.1-S4 | OPS-INFRA-003.1 → OPS-STORY-003 | Ch. 7.5; Ch. 7.3 default target; NAV-INFRA-001.3-S5; ADR-009 | test-target build/run exit `0` with `N passed`, default build exit `0`, image CMD `uvicorn` not `pytest`, no cloud command |
 | OPS-INFRA-003.2-S1 | OPS-INFRA-003.2 → OPS-STORY-003 | QR-06 Verification; ADR-006 | job `failure` at stage 3, stages 4–7 absent, no tag |
 | OPS-INFRA-003.2-S2 | OPS-INFRA-003.2 → OPS-STORY-003 | Ch. 7.5 stage 7; QR-05 | smoke step success, status `200`, exact result body |
 
@@ -181,7 +200,7 @@ Not applicable - no asynchronous messaging: push and PR events start the workflo
 **Architecture:** Infrastructure overview (Ch. 7.1–7.2) · Container configuration (Ch. 7.3) · Image registry and access (Ch. 7.4) · Smoke test (Ch. 7.5 stage 7) · Environments (Ch. 7.6) · QR-05 · RISK-03 · ADR-009 · Glossary: Published Image Tag
 **Priority:** 5 · Supporting
 **Depends on:** OPS-STORY-003 (publishes the tag) and NAV-STORY-001 (provides the image contents)
-**Implementation order:** OPS-INFRA-001.1 → reuse NAV-INFRA-001.2 with the added scenario below → end-to-end scenarios below (no backend or frontend component changes)
+**Implementation order:** NAV-INFRA-001.3 (reused, incl. S5/S7) → OPS-INFRA-001.1 → NAV-INFRA-001.1 (reused, incl. S7) → NAV-INFRA-001.2 (reused) → end-to-end scenarios below (no backend or frontend component changes)
 
 ### SCENARIO 1: One command pulls and starts a published tag
 
@@ -233,7 +252,7 @@ Not applicable - no application component changes; the published image already c
 **I WANT** a single `docker run` command to pull a published tag and start the Rover Service
 **SO THAT** local smoke tests use the released artefact instead of a source build
 
-**Architecture:** Ch. 7.1–7.2 (local Docker Engine, GHCR) · Ch. 7.3 (port, Uvicorn, `LOG_LEVEL`) · Ch. 7.4 (public pull, tags) · Ch. 7.6 (Published Image Tag environment) · QR-05 · RISK-03 · ADR-009
+**Architecture:** Ch. 7.1–7.2 (local Docker Engine, GHCR) · Ch. 7.3 (port, Uvicorn, `LOG_LEVEL`, default `Dockerfile` target `runtime`) · Ch. 7.4 (public pull, tags) · Ch. 7.6 (Published Image Tag environment) · QR-05 · RISK-03 · ADR-009
 
 ##### SCENARIO 1: An uncached tag is pulled and started by `docker run`
 
@@ -281,6 +300,26 @@ Not applicable - no application component changes; the published image already c
 
 ---
 
+**Reused `NAV-INFRA-001.3` — test target built with `docker build --target test`. Architecture: Ch. 5.3, Ch. 7.5, Ch. 8.5, ADR-009.**
+
+##### ADDITIONAL SCENARIO S7: The test target and the runtime default target are distinct images
+
+**Scenario ID**: NAV-INFRA-001.3-S7
+
+**GIVEN**
+* Docker Engine is available and the repository is checked out
+
+**WHEN**
+* I run `docker build --target test -t mars-rover-tests .` and `docker run --rm mars-rover-tests`
+* I run `docker build -t mars-rover .`
+
+**THEN**
+* `docker image inspect mars-rover-tests --format '{{.Config.Cmd}}'` contains `pytest`
+* `docker image inspect mars-rover --format '{{.Config.Cmd}}'` contains `uvicorn`
+* The test run exits `0` and reports `N passed`
+
+**Reused `NAV-INFRA-001.1` — `Dockerfile` (default target `runtime`) + `docker-compose.yml`. Architecture: Ch. 7.1–7.3, ADR-009. Reuses `NAV-INFRA-001.1-S7` (default `docker build` produces the runtime image and answers `POST /simulate`); no additional scenario is needed.**
+
 **Reused `NAV-INFRA-001.2` — one structured JSON log entry per request. Architecture: Ch. 8.3, TC-6, QR-08, ADR-005.**
 
 ##### ADDITIONAL SCENARIO S4: A request to the published image logs one JSON line
@@ -310,6 +349,8 @@ Not applicable - no events: all interaction with the published image is a synchr
 | OPS-INFRA-001.1-S1 | OPS-INFRA-001.1 → OPS-STORY-001 | Ch. 7.1–7.4; ADR-009 | pull shown in output, container ID printed, no build |
 | OPS-INFRA-001.1-S2 | OPS-INFRA-001.1 → OPS-STORY-001 | RISK-03; Ch. 7.4 | no `Pulling` step after pre-pull, status `200`, exact body |
 | OPS-INFRA-001.1-S3 | OPS-INFRA-001.1 → OPS-STORY-001 | Ch. 7.4 | unpublished tag: non-zero exit, no container, no build |
+| NAV-INFRA-001.3-S7 | NAV-INFRA-001.3 → OPS-STORY-001 (reused) | Ch. 5.3; Ch. 7.5; Ch. 8.5; ADR-009 | test image CMD `pytest`, runtime image CMD `uvicorn`, test run exit `0` with `N passed` |
+| NAV-INFRA-001.1-S7 | NAV-INFRA-001.1 → OPS-STORY-001 (reused) | Ch. 7.1–7.3; Ch. 7.3 default target; ADR-009 | default build exit `0`, image CMD `uvicorn` not `pytest`, `POST /simulate` `200` exact body, container running |
 | NAV-INFRA-001.2-S4 | NAV-INFRA-001.2 → OPS-STORY-001 (reused) | Ch. 8.3; TC-6; QR-08; ADR-005 | one INFO log line with `blocked_count` `0` |
 
 ---
@@ -323,7 +364,7 @@ Not applicable - no events: all interaction with the published image is a synchr
 **Architecture:** Error handling (Ch. 8.2) · Logging (Ch. 8.3) · HTTP mapping (Ch. 8.1) · FastAPI Route Adapter and Logger Adapter (Ch. 5.2) · QR-08, QR-09 (Ch. 10) · TC-6 · ADR-005 · ADR-009
 **Priority:** 6 · Supporting
 **Depends on:** NAV-STORY-001 (Route Adapter and Logger Adapter), INPUT-STORY-001 (ValidationError → HTTP 400 path), NAV-INFRA-001.1 / NAV-INFRA-001.2 (container and log channel)
-**Implementation order:** reuse NAV-INFRA-001.1 / NAV-INFRA-001.2 with the added scenarios below → OPS-BE-002.1 → OPS-BE-002.2 → end-to-end scenarios below
+**Implementation order:** NAV-INFRA-001.3 (reused, incl. S5) → NAV-INFRA-001.1 (reused, incl. S7) → NAV-INFRA-001.2 (reused) with the added scenarios below → OPS-BE-002.1 → OPS-BE-002.2 → end-to-end scenarios below
 
 ### SCENARIO 1: A validation error returns 400 and one WARNING log entry
 
@@ -478,9 +519,11 @@ Not applicable - the system has no user interface (Ch. 3.4).
 
 ### Infrastructure sub-stories
 
-Reused from NAV-STORY-001 and OPS-STORY-001 — no new deployment or log channel is introduced.
+Reused from NAV-STORY-001 and OPS-STORY-001 — no new deployment or log channel is introduced. The canonical default-build scenario `NAV-INFRA-001.1-S7` and the test-target scenario `NAV-INFRA-001.3-S5` are reused as written.
 
-**Reused `NAV-INFRA-001.1` — Dockerfile + docker-compose.yml starting the Rover Service. Architecture: Ch. 7.1–7.3, TC-2, TC-3, ADR-009.**
+**Reused `NAV-INFRA-001.3` — test target built with `docker build --target test`. Architecture: Ch. 5.3, Ch. 7.5, Ch. 8.5, ADR-009.**
+
+**Reused `NAV-INFRA-001.1` — `Dockerfile` (default target `runtime`) + `docker-compose.yml` starting the Rover Service. Architecture: Ch. 7.1–7.3, TC-2, TC-3, ADR-009.**
 
 ##### ADDITIONAL SCENARIO S5: Error responses do not stop the container
 
@@ -544,6 +587,8 @@ Not applicable - no events: error responses are synchronous HTTP responses; no m
 | OPS-BE-002.2-S2 | OPS-BE-002.2 → OPS-STORY-002 | Ch. 8.2–8.3; QR-09 | one ERROR line with traceback text |
 | OPS-BE-002.2-S3 | OPS-BE-002.2 → OPS-STORY-002 | QR-09 Verification | two distinct level/event pairs |
 | NAV-INFRA-001.1-S5 | NAV-INFRA-001.1 → OPS-STORY-002 (reused) | Ch. 7.1–7.3; ADR-009 | `400` then `200`, same container ID still running |
+| NAV-INFRA-001.1-S7 | NAV-INFRA-001.1 → OPS-STORY-002 (reused) | Ch. 7.1–7.3; Ch. 7.3 default target; ADR-009 | default build exit `0`, image CMD `uvicorn` not `pytest`, `POST /simulate` `200` exact body, container running |
+| NAV-INFRA-001.3-S5 | NAV-INFRA-001.3 → OPS-STORY-002 (reused) | Ch. 5.3; Ch. 7.5; Ch. 8.5; ADR-009 | `--target test` build/run exit `0`, `N passed`, no `FAILED`/`ERROR` |
 | NAV-INFRA-001.2-S5 | NAV-INFRA-001.2 → OPS-STORY-002 (reused) | Ch. 8.3; QR-08, QR-09; ADR-005 | one WARNING line, no INFO success line |
 | NAV-INFRA-001.2-S6 | NAV-INFRA-001.2 → OPS-STORY-002 (reused) | Ch. 8.2–8.3; TC-6; ADR-005 | one ERROR line on stdout with traceback |
 
@@ -558,7 +603,7 @@ Not applicable - no events: error responses are synchronous HTTP responses; no m
 **Architecture:** CV-5 (JSON schema from route models) · ADR-007 (generated `/openapi.json`, no static spec) · RISK-02 (contract drift, CI contract test) · FastAPI Route Adapter and domain types (Ch. 5.2) · DEBT-02 · Ch. 7.5 (CI stages) · Glossary: OpenAPI, Simulation Request, Simulation Result (Ch. 12)
 **Priority:** 7 · Supporting
 **Depends on:** NAV-STORY-001 (Route Adapter, domain types, `/openapi.json`) and OPS-STORY-003 (CI pipeline that runs the contract check)
-**Implementation order:** reuse OPS-INFRA-003.1 / OPS-INFRA-003.2 with the added scenarios below → OPS-BE-004.1 → end-to-end scenarios below
+**Implementation order:** OPS-INFRA-003.1 (reused) → OPS-INFRA-003.2 (reused) → NAV-INFRA-001.3 (reused, incl. S5) → OPS-BE-004.1 → end-to-end scenarios below
 
 ### SCENARIO 1: A client built from the contract can run a Simulation
 
@@ -642,7 +687,9 @@ Not applicable - the system has no user interface (Ch. 3.4).
 
 ### Infrastructure sub-stories
 
-Reused from OPS-STORY-003 — the existing GitHub Actions workflow gains one contract-check step (RISK-02 mitigation).
+Reused from OPS-STORY-003 — the existing GitHub Actions workflow gains one contract-check step (RISK-02 mitigation). The test-target scenario `NAV-INFRA-001.3-S5` runs the full suite, including the contract test, with `docker build --target test` before publication.
+
+**Reused `NAV-INFRA-001.3` — test target built with `docker build --target test`. Architecture: Ch. 5.3, Ch. 7.5, Ch. 8.5, ADR-009.**
 
 **Reused `OPS-INFRA-003.1` — GitHub Actions workflow that builds and publishes the image. Architecture: Ch. 7.5, OC-4, ADR-006; RISK-02 mitigation (CI contract test).**
 
@@ -691,3 +738,4 @@ Not applicable - no events: contract checks run inside the synchronous CI workfl
 | OPS-BE-004.1-S2 | OPS-BE-004.1 → OPS-STORY-004 | RISK-02; DEBT-02 | `AssertionError` naming `heading` and `direction` |
 | OPS-INFRA-003.1-S3 | OPS-INFRA-003.1 → OPS-STORY-004 (reused) | Ch. 7.5; RISK-02; ADR-006 | contract step non-zero, job `failure`, no push or tag |
 | OPS-INFRA-003.2-S3 | OPS-INFRA-003.2 → OPS-STORY-004 (reused) | QR-06 Verification; RISK-02 | run history shows failed `contract-check`, stages 6–7 absent |
+| NAV-INFRA-001.3-S5 | NAV-INFRA-001.3 → OPS-STORY-004 (reused) | Ch. 5.3; Ch. 7.5; Ch. 8.5; ADR-009 | `--target test` build/run exit `0`, `N passed` including the contract test, no `FAILED`/`ERROR` |
