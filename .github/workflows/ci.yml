@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build Docker image
-        run: docker build -t mars-rover-tests .
+        run: docker build --target test -t mars-rover-tests .
 
       - name: Verify image was built
         run: docker image inspect mars-rover-tests --format 'Image {{.Id}} built, size {{.Size}} bytes'
