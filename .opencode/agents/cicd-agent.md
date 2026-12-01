@@ -107,7 +107,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build Docker image
-        run: docker build -t mars-rover-tests .
+        run: docker build --target test -t mars-rover-tests .
 
       - name: Verify image was built
         run: docker image inspect mars-rover-tests --format 'Image {{.Id}} built, size {{.Size}} bytes'
@@ -144,7 +144,7 @@ The image must be verified before tests run, as a separate step after `docker bu
 
 Before suggesting a push, verify locally:
 ```bash
-docker build -t mars-rover-tests .
+docker build --target test -t mars-rover-tests .
 docker run --rm mars-rover-tests
 ```
 
