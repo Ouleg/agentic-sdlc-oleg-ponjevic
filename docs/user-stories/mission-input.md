@@ -13,7 +13,7 @@ Domain: `INPUT` (Mission Input). Domain terms follow the Glossary (Ch. 12): a `V
 **Architecture:** FR-7 (Ch. 1.2) · Validator and FastAPI Route Adapter (Ch. 5.2) · Runtime scenario 6.3 · Input validation and error handling (Ch. 8.1–8.2) · ADR-003 · QR-01, QR-03
 **Priority:** 3 · Supporting
 **Depends on:** NAV-STORY-001 for the FastAPI Route Adapter, container and logger; the Validator itself is independent (Ch. 5.2, ADR-003, QR-03)
-**Implementation order:** reuse NAV-INFRA-001.1 / NAV-INFRA-001.2 with the added scenarios below → INPUT-BE-001.1 → INPUT-BE-001.2 → end-to-end scenarios below
+**Implementation order:** NAV-INFRA-001.3 (reused, incl. S5/S6) → NAV-INFRA-001.1 (reused, incl. S7/S8) → NAV-INFRA-001.2 (reused) with the added scenarios below → INPUT-BE-001.1 → INPUT-BE-001.2 → end-to-end scenarios below
 
 ### SCENARIO 1: An unknown command character is rejected
 
@@ -227,9 +227,9 @@ Not applicable - the system has no user interface (Ch. 3.4).
 
 ### Infrastructure sub-stories
 
-Reused from NAV-STORY-001 — no new deployment or logging infrastructure is introduced.
+Reused from NAV-STORY-001 — no new deployment or logging infrastructure is introduced. The canonical default-build scenario `NAV-INFRA-001.1-S7` and test-target scenario `NAV-INFRA-001.3-S5` are reused as written.
 
-**Reused `NAV-INFRA-001.1` — Dockerfile + docker-compose.yml starting the Rover Service. Architecture: Ch. 7.1–7.3, TC-2, TC-3, ADR-009.**
+**Reused `NAV-INFRA-001.1` — `Dockerfile` (default target `runtime`) + `docker-compose.yml` starting the Rover Service. Architecture: Ch. 7.1–7.3, TC-2, TC-3, ADR-009.**
 
 ##### ADDITIONAL SCENARIO S4: An invalid request gets 400 from the localhost container port
 
@@ -239,12 +239,52 @@ Reused from NAV-STORY-001 — no new deployment or logging infrastructure is int
 * The service was started with `docker compose up -d` as in NAV-INFRA-001.1
 
 **WHEN**
-* I `POST http://127.0.0.1:8000/simulate` with the body from INPUT-STORY-001-S1
+* I send the body from INPUT-STORY-001-S1 with `curl --silent --show-error --output /tmp/opencode/nav-infra-001-1-s4-invalid.json --write-out '%{http_code}' -X POST http://127.0.0.1:8000/simulate -H 'Content-Type: application/json' -d '{"start": {"x": 0, "y": 0, "heading": "N"}, "grid": {"width": 3, "height": 3, "obstacles": []}, "commands": "FFX"}'`
+* I send the request from NAV-STORY-001-S1 to the same endpoint
 
 **THEN**
-* The response status is `400`
-* The response body has exactly one field `error`, whose value is a non-empty string containing `"X"`
-* A valid request sent immediately afterwards still returns `200`
+* The invalid `curl` prints `400`, and `/tmp/opencode/nav-infra-001-1-s4-invalid.json` has exactly one field `error` whose value is a non-empty string containing `"X"` and no `position`, `heading` or `blocked` field
+* The valid `curl` prints `200` and its body is exactly `{"position":{"x":2,"y":2},"heading":"E","blocked":[]}`
+
+##### ADDITIONAL SCENARIO S8: The default Docker build rejects invalid input and still serves valid input
+
+**Scenario ID**: NAV-INFRA-001.1-S8
+
+**GIVEN**
+* Docker Engine is available on the local workstation
+* No image named `mars-rover` exists locally
+* The `Dockerfile` default (last) stage is `runtime`
+
+**WHEN**
+* I run `docker build -t mars-rover .`
+* I start the service with `docker run --rm -d --name mars-rover-input -p 127.0.0.1:8000:8000 mars-rover`
+* I send the invalid body from INPUT-STORY-001-S1 with `curl --silent --show-error --output /tmp/opencode/nav-infra-001-1-s8-invalid.json --write-out '%{http_code}' -X POST http://127.0.0.1:8000/simulate -H 'Content-Type: application/json' -d '{"start": {"x": 0, "y": 0, "heading": "N"}, "grid": {"width": 3, "height": 3, "obstacles": []}, "commands": "FFX"}'`
+* I send the valid body from NAV-STORY-001-S1 to the same endpoint
+
+**THEN**
+* The `docker build -t mars-rover .` exit status is `0`, and `docker image inspect mars-rover --format '{{.Config.Cmd}}'` contains `uvicorn`, not `pytest`
+* The invalid `curl` prints `400`, and `/tmp/opencode/nav-infra-001-1-s8-invalid.json` has exactly one field `error` whose value contains `"X"` and no `position`, `heading` or `blocked` field
+* The valid `curl` prints `200` and its body is exactly `{"position":{"x":2,"y":2},"heading":"E","blocked":[]}`
+* `docker inspect --format '{{.State.Running}}' mars-rover-input` prints `true`
+
+**Reused `NAV-INFRA-001.3` — test target built with `docker build --target test`. Architecture: Ch. 5.3, Ch. 7.5 stages 3–5, Ch. 8.5, ADR-009.**
+
+##### ADDITIONAL SCENARIO S6: The test target runs the Mission Input tests
+
+**Scenario ID**: NAV-INFRA-001.3-S6
+
+**GIVEN**
+* The repository is checked out with `tests/unit/adapters/test_route.py` and `tests/bdd/test_simulate.py` present
+* The `Dockerfile` `test` target copies `tests/` and runs `pytest tests/ -v --tb=short`
+
+**WHEN**
+* I run `docker build --target test -t mars-rover-tests .`
+* I run `docker run --rm mars-rover-tests`
+
+**THEN**
+* The build exit status is `0` and the run exit status is `0`
+* The output contains `tests/unit/adapters/test_route.py` and `tests/bdd/test_simulate.py` with `PASSED` results
+* The output contains no `FAILED`, `ERROR` or `ModuleNotFoundError`
 
 **Reused `NAV-INFRA-001.2` — one structured JSON log entry per request. Architecture: Ch. 8.3, TC-6, QR-08, QR-09, ADR-005.**
 
@@ -282,7 +322,10 @@ Not applicable - no events: rejections are returned synchronously in the `POST /
 | INPUT-BE-001.2-S2 | INPUT-BE-001.2 → INPUT-STORY-001 | Ch. 5.2 Route Adapter; FR-7 | status `400`, `error` field only |
 | INPUT-BE-001.2-S3 | INPUT-BE-001.2 → INPUT-STORY-001 | Ch. 8.1; CV-5 | status `400`, `error` field only |
 | INPUT-BE-001.2-S4 | INPUT-BE-001.2 → INPUT-STORY-001 | Ch. 8.1 Contract; ADR-004 | status `200`, unchanged `(3, 1)`/`W`, empty `blocked` |
-| NAV-INFRA-001.1-S4 | NAV-INFRA-001.1 → INPUT-STORY-001 (reused) | Ch. 7.1–7.3; ADR-009 | `400` on `127.0.0.1:8000`, next valid request `200` |
+| NAV-INFRA-001.1-S4 | NAV-INFRA-001.1 → INPUT-STORY-001 (reused) | Ch. 7.1–7.3; ADR-009 | invalid `curl` `400` with one `error` containing `"X"`, valid `curl` `200` exact body |
+| NAV-INFRA-001.1-S8 | NAV-INFRA-001.1 → INPUT-STORY-001 (reused) | Ch. 7.1–7.3; Ch. 7.3 default target; ADR-009 | default build exit `0`, image CMD `uvicorn` not `pytest`, invalid `400`, valid `200`, container running |
+| NAV-INFRA-001.3-S5 | NAV-INFRA-001.3 → INPUT-STORY-001 (reused) | Ch. 5.3; Ch. 7.5; Ch. 8.5; ADR-009 | `--target test` build/run exit `0`, `N passed`, no `FAILED`/`ERROR` |
+| NAV-INFRA-001.3-S6 | NAV-INFRA-001.3 → INPUT-STORY-001 (reused) | Ch. 5.3; Ch. 8.5; ADR-009 | test output includes `test_route.py` and `test_simulate.py` `PASSED`, exit `0` |
 | NAV-INFRA-001.2-S3 | NAV-INFRA-001.2 → INPUT-STORY-001 (reused) | Ch. 8.3; QR-08, QR-09; ADR-005 | one WARNING log line with `validation_error` and `result` `null` |
 
 ---
@@ -298,7 +341,7 @@ Not applicable - no events: rejections are returned synchronously in the `POST /
 **Canonical serialization:** body bytes are the UTF-8 encoding of `json.dumps(payload, separators=(",", ":"))` with key order `start`, `grid`, `commands`. For the 1 × 1 grid request below the constant prefix `{"start":{"x":0,"y":0,"heading":"N"},"grid":{"width":1,"height":1,"obstacles":[]},"commands":""}` is 96 bytes, so `N` = 65440 characters `F` give exactly 65536 bytes and `N + 1` = 65441 characters `F` give 65537 bytes.
 **Priority:** 8 · Supporting
 **Depends on:** NAV-STORY-001 (Route Adapter, container, `POST /simulate`) and INPUT-STORY-001 (HTTP error mapping)
-**Implementation order:** reuse NAV-INFRA-001.1 / NAV-INFRA-001.2 with the added scenarios below → INPUT-BE-002.1 → end-to-end scenarios below
+**Implementation order:** NAV-INFRA-001.3 (reused, incl. S5/S6) → NAV-INFRA-001.1 (reused, incl. S6/S7/S8) → NAV-INFRA-001.2 (reused) with the added scenarios below → INPUT-BE-002.1 → end-to-end scenarios below
 
 ### SCENARIO 1: A body one byte over the cap is rejected without starting a Simulation
 
@@ -399,9 +442,11 @@ Not applicable - the system has no user interface (Ch. 3.4).
 
 ### Infrastructure sub-stories
 
-Reused from NAV-STORY-001 — no new deployment or log channel is introduced.
+Reused from NAV-STORY-001 — no new deployment or log channel is introduced. The canonical default-build scenario `NAV-INFRA-001.1-S7`, the invalid-then-valid default-build scenario `NAV-INFRA-001.1-S8` and the test-target scenarios `NAV-INFRA-001.3-S5` / `NAV-INFRA-001.3-S6` are reused as written.
 
-**Reused `NAV-INFRA-001.1` — Dockerfile + docker-compose.yml starting the Rover Service. Architecture: Ch. 7.1–7.3, TC-2, TC-3, ADR-009; RISK-04 (single-container memory).**
+**Reused `NAV-INFRA-001.3` — test target built with `docker build --target test`. Architecture: Ch. 5.3, Ch. 7.5 stages 3–5, Ch. 8.5, ADR-009. Scenarios S5 and S6 cover the full suite.**
+
+**Reused `NAV-INFRA-001.1` — `Dockerfile` (default target `runtime`) + `docker-compose.yml` starting the Rover Service. Architecture: Ch. 7.1–7.3, TC-2, TC-3, ADR-009; RISK-04 (single-container memory).**
 
 ##### ADDITIONAL SCENARIO S6: The container survives an oversized request
 
@@ -447,4 +492,6 @@ Not applicable - no events: rejections are returned synchronously as HTTP 413 re
 | INPUT-BE-002.1-S2 | INPUT-BE-002.1 → INPUT-STORY-002 | Ch. 8.1; ADR-008 | 65440 `F` / 65536 bytes: status `200`, exact body with 65440 boundary blocks |
 | INPUT-BE-002.1-S3 | INPUT-BE-002.1 → INPUT-STORY-002 | CV-5; ADR-007; RISK-04 | `/openapi.json` contains `65536` (`MAX_BODY_BYTES`) and `/simulate` `post` |
 | NAV-INFRA-001.1-S6 | NAV-INFRA-001.1 → INPUT-STORY-002 (reused) | Ch. 7.1–7.3; RISK-04; ADR-009 | `413` then `200`, same container ID still running |
+| NAV-INFRA-001.1-S7 | NAV-INFRA-001.1 → INPUT-STORY-002 (reused) | Ch. 7.1–7.3; Ch. 7.3 default target; ADR-009 | default `docker build`/`docker run` exits `0`, image CMD `uvicorn`, `POST /simulate` `200` exact body |
+| NAV-INFRA-001.3-S5 | NAV-INFRA-001.3 → INPUT-STORY-002 (reused) | Ch. 5.3; Ch. 7.5; Ch. 8.5; ADR-009 | `--target test` build/run exit `0`, `N passed`, no `FAILED`/`ERROR` |
 | NAV-INFRA-001.2-S7 | NAV-INFRA-001.2 → INPUT-STORY-002 (reused) | Ch. 8.3; QR-08; ADR-005 | one WARNING `payload_too_large` line, non-empty `error`, no INFO success line |

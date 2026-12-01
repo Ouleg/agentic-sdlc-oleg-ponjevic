@@ -124,16 +124,25 @@ Each original story has at least 2 end-to-end scenarios, each sub-story at least
   - `📊 Pareto progress: <done>/<core count> core stories (<percent>% of 20% core stories)`
   - `🎯 Core functionality coverage: ~<percent>% of 80% target` (= done core stories / core count × 80%)
 
+## Deployment Runtime Rules
+
+- **Deployment is localhost Docker only.** The service runs as a single container on the local Docker Engine. There is no AWS, Lambda, API Gateway, SAM, CloudFormation, DynamoDB, or any other cloud runtime (ADR-009, Ch. 7.1). Never write an INFRA story that needs a cloud account, cloud credentials or a cloud service.
+- **The default `Dockerfile` target is the runtime image.** The service must start with exactly `docker build -t mars-rover . && docker run --rm -p 127.0.0.1:8000:8000 mars-rover` and answer `POST http://127.0.0.1:8000/simulate`.
+- **Tests build the `test` target explicitly.** Run `docker build --target test -t mars-rover-tests .` and then `docker run --rm mars-rover-tests`; the test run must exit `0`.
+- **`docker compose up -d` binds to loopback.** The published port must be `127.0.0.1:8000`, never `0.0.0.0:8000`; verify with `docker compose port rover 8000`.
+- **Publishing to GHCR is allowed.** GitHub Actions may build and push the image to GHCR (ADR-006, Ch. 7.4); this is the only remote artefact store and it needs no cloud account.
+- **Every INFRA scenario is command-verifiable.** Put the exact `docker`, `docker compose` or `curl` command in WHEN and assert only observable outcomes in THEN: exit status, `docker compose port` output, HTTP status code, JSON body, image metadata or a log line. Never write an INFRA scenario that cannot be checked with these commands.
+
 ## INFRA Story Requirements
 
 Every original story has INFRA sub-stories. Consider these four concerns, adapted to the architecture in `architecture/` (Chapter 7 Deployment View, Chapter 8 Cross-cutting Concepts, ADRs):
 
-1. **Deployment** - how the code for this story is built and run (for this project: Dockerfile + docker compose, Rover Service container, port bound to localhost, image published to GHCR by GitHub Actions)
+1. **Deployment** - how the code for this story is built and run (for this project: `Dockerfile` whose default target is the runtime image, `docker build -t mars-rover .`, `docker run --rm -p 127.0.0.1:8000:8000 mars-rover`, `docker compose up -d` bound to `127.0.0.1`; image published to GHCR by GitHub Actions; no AWS or cloud runtime)
 2. **Data store** - where the story's data is persisted (for this project: none - the service is stateless per ADR-001/ADR-009)
 3. **Events** - asynchronous messaging (for this project: none - all interaction is a synchronous HTTP request/response)
 4. **Monitoring** - how the story is observed (for this project: one structured JSON log entry per request to stdout, read with `docker logs`, Chapter 8.3)
 
-5. **Test environment** - the kata is built and tested locally in Docker, never in a cloud: `docker build -t kata-tests .` + `docker run --rm kata-tests` runs `pytest` inside the container (Dockerfile from Module 4, CI workflow `.github/workflows/ci.yml`). The first core story has an INFRA sub-story "Build and test the kata in Docker" that is implemented FIRST and covers: the Dockerfile builds successfully; dependencies from `requirements.txt` are installed in the image; the project structure (`src/` layout on `PYTHONPATH`, `tests/` folder) supports pytest discovery; the full test suite runs inside the container and exits 0. Later stories reuse it by ID. INFRA stories never reference Lambda, DynamoDB, SAM or CloudFormation.
+5. **Test environment** - the kata is built and tested locally in Docker, never in a cloud: `docker build --target test -t mars-rover-tests .` + `docker run --rm mars-rover-tests` runs `pytest` inside the container (Dockerfile from Module 4, CI workflow `.github/workflows/ci.yml`). The first core story has an INFRA sub-story "Build and test the kata in Docker" that is implemented FIRST and covers: the Dockerfile builds successfully; dependencies from `requirements.txt` are installed in the image; the project structure (`src/` layout on `PYTHONPATH`, `tests/` folder) supports pytest discovery; the full test suite runs inside the container and exits 0. Later stories reuse it by ID. INFRA stories never reference Lambda, DynamoDB, SAM or CloudFormation.
 
 Write a real INFRA sub-story with scenarios for every concern that applies. For every concern that does not apply, add one line under "Infrastructure sub-stories" saying `Not applicable - <reason> (<architecture reference>)`, so the reviewer can see it was considered. Never invent infrastructure that the architecture does not contain (no cloud services, databases, queues or caches unless an ADR introduces them). Do not repeat identical INFRA sub-stories in every bundle: if a later story only reuses existing infrastructure, reference the earlier INFRA sub-story ID and add only a scenario specific to the new story.
 
@@ -160,6 +169,7 @@ Story bundles go in `docs/user-stories/`:
 - Every scenario must use GIVEN-WHEN-THEN
 - Every story must have architecture references
 - Every story must have INFRA sub-stories
+- Deployment is localhost Docker only: never reference AWS or any cloud runtime (ADR-009)
 - Track Pareto progress after each story
 - Write stories in English
 - Never run git commands that change history or the remote (add, commit, push); commits are done by the git-agent
