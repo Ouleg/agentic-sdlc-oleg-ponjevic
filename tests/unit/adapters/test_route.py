@@ -81,6 +81,22 @@ def test_input_be_002_1_s2_body_at_the_cap_is_accepted():
     assert all(entry["reason"] == "boundary" for entry in blocked)
 
 
+def test_input_be_002_1_s3_the_cap_is_documented_in_the_openapi_contract():
+    """INPUT-BE-002.1-S3"""
+    # GIVEN
+    client = TestClient(app)
+
+    # WHEN
+    response = client.get("/openapi.json")
+
+    # THEN
+    assert response.status_code == 200
+    document = response.json()
+    post_operation = document["paths"]["/simulate"]["post"]
+    assert "requestBody" in post_operation
+    assert "65536" in json.dumps(post_operation["requestBody"])
+
+
 def test_input_be_001_2_s1_invalid_command_returns_400_and_never_executes(monkeypatch):
     """INPUT-BE-001.2-S1"""
     # GIVEN

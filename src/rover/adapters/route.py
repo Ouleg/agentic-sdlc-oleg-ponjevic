@@ -3,10 +3,10 @@
 import time
 from collections.abc import Callable
 from dataclasses import replace
-from typing import Any
+from typing import Annotated, Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
@@ -90,7 +90,16 @@ class SimulationResultPayload(BaseModel):
 
 @router.post("/simulate", response_model=SimulationResultPayload)
 def simulate(
-    payload: SimulationRequestPayload,
+    payload: Annotated[
+        SimulationRequestPayload,
+        Body(
+            description=(
+                "Simulation Request. The request body is limited to "
+                f"{MAX_BODY_BYTES} bytes (64 KiB, MAX_BODY_BYTES); larger "
+                "bodies are rejected with HTTP 413."
+            ),
+        ),
+    ],
 ) -> SimulationResultPayload | JSONResponse:
     started_at = time.perf_counter()
     request_id = str(uuid4())
