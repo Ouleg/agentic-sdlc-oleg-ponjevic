@@ -91,3 +91,25 @@ Feature: Execute a command sequence
     Then the response status is 400
     And the response body has exactly one error field
     And the response body has no result fields
+
+  Scenario: A request body one byte over the 64 KiB cap is rejected
+    Given the Rover Service is running
+    And a 1 × 1 grid with no obstacles
+    And the rover starts at (0, 0) heading N
+    And the Command String is 65441 "F" characters
+    When I send POST /simulate with the canonical body for that Command String
+    Then the response status is 413
+    And the response body has exactly one error field
+    And the response body has no result fields
+    And a subsequent valid request from NAV-STORY-001-S1 returns 200
+
+  Scenario: A request body exactly at the 64 KiB cap is served
+    Given the Rover Service is running
+    And a 1 × 1 grid with no obstacles
+    And the rover starts at (0, 0) heading N
+    And the Command String is 65440 "F" characters
+    When I send POST /simulate with the canonical body for that Command String
+    Then the response status is 200
+    And the final position is (0, 0)
+    And the final heading is N
+    And the blocked list has 65440 boundary entries with indices 0 to 65439

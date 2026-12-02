@@ -50,6 +50,28 @@ def the_command_string_is(commands, context):
     context["commands"] = commands
 
 
+@given(parsers.parse('the Command String is {count:d} "F" characters'))
+def the_command_string_is_n_f_characters(count, context):
+    context["f_count"] = count
+
+
+@when("I send POST /simulate with the canonical body for that Command String")
+def i_send_post_simulate_with_canonical_body(client, context):
+    payload = {
+        "start": context["start"],
+        "grid": context["grid"],
+        "commands": "F" * context["f_count"],
+    }
+    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    empty_prefix = json.dumps({**payload, "commands": ""}, separators=(",", ":"))
+    assert len(body) == len(empty_prefix) + context["f_count"]
+    context["response"] = client.post(
+        "/simulate",
+        content=body,
+        headers={"Content-Type": "application/json"},
+    )
+
+
 @when("I send POST /simulate with the JSON body")
 def i_send_post_simulate(client, context, docstring):
     body = json.loads(docstring)
@@ -133,3 +155,35 @@ def the_response_body_has_no_result_fields(context):
     assert "position" not in body
     assert "heading" not in body
     assert "blocked" not in body
+
+
+@then("a subsequent valid request from NAV-STORY-001-S1 returns 200")
+def a_subsequent_valid_request_returns_200(client):
+    response = client.post(
+        "/simulate",
+        json={
+            "start": {"x": 0, "y": 0, "heading": "N"},
+            "grid": {"width": 5, "height": 5, "obstacles": []},
+            "commands": "FFRFF",
+        },
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "position": {"x": 2, "y": 2},
+        "heading": "E",
+        "blocked": [],
+    }
+
+
+@then(
+    parsers.parse(
+        "the blocked list has {count:d} boundary entries with indices 0 to {last:d}"
+    )
+)
+def the_blocked_list_has_boundary_entries(context, count, last):
+    blocked = context["response"].json()["blocked"]
+    assert len(blocked) == count
+    assert [entry["index"] for entry in blocked] == list(range(count))
+    assert all(entry["reason"] == "boundary" for entry in blocked)
+    assert blocked[0] == {"index": 0, "reason": "boundary"}
+    assert blocked[-1] == {"index": last, "reason": "boundary"}

@@ -1,11 +1,14 @@
 """FastAPI Route Adapter: JSON request/response mapping (Ch. 5.2, ADR-007)."""
 
 import time
+from collections.abc import Callable
 from dataclasses import replace
+from typing import Annotated, Any
 from uuid import uuid4
 
-from fastapi import APIRouter
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Body, Request
+from fastapi.responses import JSONResponse, Response
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 
 from rover.adapters.logger import LoggerAdapter
@@ -20,10 +23,37 @@ from rover.domain.model import (
 )
 from rover.domain.validator import Validator
 
-router = APIRouter()
+MAX_BODY_BYTES = 65536
+
 _executor = CommandExecutor()
 _validator = Validator()
 _logger = LoggerAdapter()
+
+
+class BodySizeLimitedRoute(APIRoute):
+    """Reject oversized bodies before FastAPI deserialises the JSON (ADR-010)."""
+
+    def get_route_handler(self) -> Callable[[Request], Any]:
+        original_handler = super().get_route_handler()
+
+        async def body_size_limited_handler(request: Request) -> Response:
+            started_at = time.perf_counter()
+            raw_body = await request.body()
+            if len(raw_body) > MAX_BODY_BYTES:
+                request_id = str(uuid4())
+                message = f"request body exceeds {MAX_BODY_BYTES} bytes"
+                _logger.log_payload_too_large(
+                    request_id=request_id,
+                    error=message,
+                    duration_ms=(time.perf_counter() - started_at) * 1000,
+                )
+                return JSONResponse(status_code=413, content={"error": message})
+            return await original_handler(request)
+
+        return body_size_limited_handler
+
+
+router = APIRouter(route_class=BodySizeLimitedRoute)
 
 
 class PositionPayload(BaseModel):
@@ -60,7 +90,16 @@ class SimulationResultPayload(BaseModel):
 
 @router.post("/simulate", response_model=SimulationResultPayload)
 def simulate(
-    payload: SimulationRequestPayload,
+    payload: Annotated[
+        SimulationRequestPayload,
+        Body(
+            description=(
+                "Simulation Request. The request body is limited to "
+                f"{MAX_BODY_BYTES} bytes (64 KiB, MAX_BODY_BYTES); larger "
+                "bodies are rejected with HTTP 413."
+            ),
+        ),
+    ],
 ) -> SimulationResultPayload | JSONResponse:
     started_at = time.perf_counter()
     request_id = str(uuid4())
