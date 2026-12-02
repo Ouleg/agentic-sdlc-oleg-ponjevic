@@ -21,6 +21,47 @@ def _canonical_body(commands, width=1, height=1):
     ).encode("utf-8")
 
 
+def test_ops_be_002_1_s2_validation_error_stays_400_and_does_not_use_the_500_path(
+    monkeypatch,
+):
+    """OPS-BE-002.1-S2"""
+    # GIVEN
+    client = TestClient(app, raise_server_exceptions=False)
+
+    class SpyLogger:
+        def __init__(self):
+            self.warnings = []
+            self.exceptions = []
+
+        def log_validation_error(self, **fields):
+            self.warnings.append(fields)
+
+        def log_unhandled_error(self, **fields):
+            self.exceptions.append(fields)
+
+    spy = SpyLogger()
+    monkeypatch.setattr(route_module, "_logger", spy)
+
+    # WHEN
+    response = client.post(
+        "/simulate",
+        json={
+            "start": {"x": 0, "y": 0, "heading": "N"},
+            "grid": {"width": 3, "height": 3, "obstacles": []},
+            "commands": "FFX",
+        },
+    )
+
+    # THEN
+    assert response.status_code == 400
+    body = response.json()
+    assert set(body.keys()) == {"error"}
+    assert "X" in body["error"]
+    assert len(spy.warnings) == 1
+    assert "X" in spy.warnings[0]["error"]
+    assert spy.exceptions == []
+
+
 def test_ops_be_002_1_s1_unhandled_exception_becomes_500_with_a_fixed_body(monkeypatch):
     """OPS-BE-002.1-S1"""
     # GIVEN
