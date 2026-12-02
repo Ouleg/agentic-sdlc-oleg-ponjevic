@@ -92,3 +92,28 @@ def test_ops_infra_003_1_s2_a_merge_run_logs_in_and_pushes_both_image_tags():
     # No cloud credentials, SAM or IAM configuration anywhere in the publish step.
     for forbidden in ("aws", "sam", "cloudformation", "iam"):
         assert forbidden not in commands.lower()
+
+
+def test_ops_infra_003_2_s2_the_published_image_is_smoke_tested_after_pushing():
+    """OPS-INFRA-003.2-S2"""
+    # GIVEN
+    workflow = load_workflow()
+
+    # WHEN
+    publish_job = workflow["jobs"]["publish"]
+    steps = publish_job["steps"]
+    step_names = [step.get("name", "") for step in steps]
+    commands = _runs(publish_job)
+
+    # THEN
+    # The smoke test runs after the push and starts the freshly pushed commit tag.
+    assert step_names.index("Push image tags") < step_names.index(
+        "Smoke test published image"
+    )
+    assert "docker run" in commands
+    assert "github.sha" in commands
+
+    # It posts the NAV-STORY-001-S1 request and asserts the exact response body.
+    assert "-X POST" in commands
+    assert "/simulate" in commands
+    assert '{"position":{"x":2,"y":2},"heading":"E","blocked":[]}' in commands

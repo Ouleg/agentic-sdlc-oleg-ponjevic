@@ -69,3 +69,19 @@ jobs:
         run: |
           docker push "$IMAGE_NAME:${{ github.sha }}"
           docker push "$IMAGE_NAME:latest"
+
+      - name: Smoke test published image
+        run: |
+          docker run -d --rm --name rover-smoke -p 127.0.0.1:8000:8000 "$IMAGE_NAME:${{ github.sha }}"
+          for attempt in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/openapi.json > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          response=$(curl -sf -X POST http://127.0.0.1:8000/simulate \
+            -H 'Content-Type: application/json' \
+            -d '{"start":{"x":0,"y":0,"heading":"N"},"grid":{"width":5,"height":5,"obstacles":[]},"commands":"FFRFF"}')
+          echo "smoke response: $response"
+          test "$response" = '{"position":{"x":2,"y":2},"heading":"E","blocked":[]}'
+          docker stop rover-smoke
