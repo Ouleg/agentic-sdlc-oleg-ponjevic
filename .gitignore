@@ -25,3 +25,7 @@ Thumbs.db
 .kiro/settings/
 notes/
 *.bak*
+
+# Sphinx
+docs/_build/
+docs/README.md
