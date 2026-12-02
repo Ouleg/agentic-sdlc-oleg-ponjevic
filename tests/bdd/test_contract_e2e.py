@@ -1,12 +1,20 @@
 """E2E: the generated OpenAPI contract matches the domain types (OPS-STORY-004)."""
 
 from dataclasses import fields
+from pathlib import Path
 from typing import get_args
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 from pytest_bdd import given, scenarios, then, when
 
+from rover.adapters.route import (
+    BlockedMovePayload,
+    PositionPayload,
+    SimulationRequestPayload,
+)
 from rover.domain.model import (
     BlockedMove,
     Command,
@@ -41,6 +49,39 @@ def _domain_reason_values():
         field for field in fields(BlockedMove) if field.name == "reason"
     )
     return set(get_args(reason_field.type))
+
+
+def _contract_mismatches(document):
+    operation = document["paths"]["/simulate"]["post"]
+    response_schema = _resolve(
+        document, operation["responses"]["200"]["content"]["application/json"]["schema"]
+    )
+    expected = {field.name for field in fields(SimulationResult)}
+    actual = _fields(response_schema)
+    if actual == expected:
+        return []
+    return [
+        f"response fields differ: missing {sorted(expected - actual)}, "
+        f"unexpected {sorted(actual - expected)}"
+    ]
+
+
+class _DirectionResultPayload(BaseModel):
+    """Test-only route response model that renames `heading` to `direction`."""
+
+    position: PositionPayload
+    direction: str
+    blocked: list[BlockedMovePayload]
+
+
+def _diverged_app() -> FastAPI:
+    variant = FastAPI()
+
+    @variant.post("/simulate", response_model=_DirectionResultPayload)
+    def _simulate(payload: SimulationRequestPayload) -> _DirectionResultPayload:
+        raise NotImplementedError
+
+    return variant
 
 
 @pytest.fixture
@@ -147,3 +188,41 @@ def client_from_contract_runs(client, context):
         "heading": Heading.E.value,
         "blocked": [],
     }
+
+
+@given(
+    "a test-only route adapter variant renames the response field heading to direction"
+)
+def a_diverged_route_variant(context):
+    context["variant_app"] = _diverged_app()
+
+
+@when("the contract check runs against that variant")
+def run_contract_check_against_variant(context):
+    document = TestClient(context["variant_app"]).get("/openapi.json").json()
+    context["check_failures"] = _contract_mismatches(document)
+
+
+@then("the contract check exits with a non-zero result")
+def contract_check_exits_non_zero(context):
+    assert context["check_failures"]
+
+
+@then("the contract check failure names both heading and direction")
+def contract_check_names_both(context):
+    failures = context["check_failures"]
+    assert any("heading" in message and "direction" in message for message in failures)
+
+
+@then(
+    "the workflow runs the contract check before the full test stage and has no "
+    "docker push"
+)
+def workflow_runs_contract_check_before_publication():
+    workflow_path = Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml"
+    workflow = workflow_path.read_text()
+    assert "docker push" not in workflow
+    assert "ghcr.io" not in workflow
+    assert workflow.index("name: contract-check") < workflow.index(
+        "name: Run tests in container"
+    )

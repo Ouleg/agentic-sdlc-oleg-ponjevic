@@ -14,6 +14,7 @@ COPY src/ src/
 FROM base AS test
 
 COPY tests/ tests/
+COPY .github/ .github/
 
 CMD ["pytest", "tests/", "-v", "--tb=short"]
 
