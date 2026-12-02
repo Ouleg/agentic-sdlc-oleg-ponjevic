@@ -83,3 +83,39 @@ def test_ops_be_002_2_s2_unhandled_error_entry_includes_the_traceback(monkeypatc
     output = stream.getvalue()
     assert "Traceback (most recent call last)" in output
     assert "RuntimeError: boom" in output
+
+
+def test_ops_be_002_2_s3_level_and_event_alone_separate_the_two_entries(monkeypatch):
+    """OPS-BE-002.2-S3"""
+    # GIVEN
+    stream = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", stream)
+    adapter = LoggerAdapter()
+    adapter.log_validation_error(
+        request_id="request-1",
+        grid=Grid(width=3, height=3),
+        start=Position(0, 0),
+        heading=Heading.N,
+        command_count=3,
+        error="unknown command X",
+        duration_ms=1.5,
+    )
+    try:
+        raise RuntimeError("boom")
+    except RuntimeError:
+        adapter.log_unhandled_error(
+            request_id="request-2",
+            grid=Grid(width=3, height=3),
+            start=Position(0, 0),
+            heading=Heading.N,
+            command_count=1,
+            error="boom",
+            duration_ms=2.0,
+        )
+
+    # WHEN
+    pairs = [(entry["level"], entry["event"]) for entry in _json_lines(stream)]
+
+    # THEN
+    assert pairs == [("WARNING", "validation_error"), ("ERROR", "unhandled_error")]
+    assert pairs[0] != pairs[1]
