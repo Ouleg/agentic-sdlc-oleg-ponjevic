@@ -21,6 +21,33 @@ def _canonical_body(commands, width=1, height=1):
     ).encode("utf-8")
 
 
+def test_ops_be_002_1_s1_unhandled_exception_becomes_500_with_a_fixed_body(monkeypatch):
+    """OPS-BE-002.1-S1"""
+    # GIVEN
+    client = TestClient(app, raise_server_exceptions=False)
+
+    class BoomExecutor:
+        def execute(self, request):
+            raise RuntimeError("boom")
+
+    monkeypatch.setattr(route_module, "_executor", BoomExecutor())
+
+    # WHEN
+    response = client.post(
+        "/simulate",
+        json={
+            "start": {"x": 0, "y": 0, "heading": "N"},
+            "grid": {"width": 3, "height": 3, "obstacles": []},
+            "commands": "F",
+        },
+    )
+
+    # THEN
+    assert response.status_code == 500
+    assert response.json() == {"error": "internal error"}
+    assert "boom" not in response.text
+
+
 def test_input_be_002_1_s1_oversized_body_returns_413_and_never_executes(monkeypatch):
     """INPUT-BE-002.1-S1"""
     # GIVEN

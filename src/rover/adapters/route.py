@@ -135,7 +135,10 @@ def simulate(
     execution_request = replace(
         request, commands=[Command(character) for character in payload.commands]
     )
-    result = _executor.execute(execution_request)
+    try:
+        result = _executor.execute(execution_request)
+    except Exception:
+        return JSONResponse(status_code=500, content={"error": "internal error"})
     _logger.log_simulation_complete(
         request_id=request_id,
         grid=execution_request.grid,
