@@ -1,0 +1,95 @@
+import io
+import json
+import logging
+import sys
+
+import pytest
+from fastapi.testclient import TestClient
+from pytest_bdd import given, parsers, scenarios, then, when
+
+from rover.adapters import route as route_module
+from rover.adapters.logger import LoggerAdapter
+from rover.main import app
+
+scenarios("features/errors.feature")
+
+INVALID_BODY = {
+    "start": {"x": 0, "y": 0, "heading": "N"},
+    "grid": {"width": 3, "height": 3, "obstacles": []},
+    "commands": "FFX",
+}
+
+
+def _json_lines(stream):
+    return [
+        json.loads(line)
+        for line in stream.getvalue().splitlines()
+        if line.strip().startswith("{")
+    ]
+
+
+@pytest.fixture
+def client():
+    return TestClient(app, raise_server_exceptions=False)
+
+
+@pytest.fixture
+def context():
+    return {}
+
+
+@pytest.fixture
+def captured_log(monkeypatch):
+    stream = io.StringIO()
+    rover_logger = logging.getLogger("rover")
+    saved_handlers = rover_logger.handlers[:]
+    saved_propagate = rover_logger.propagate
+    monkeypatch.setattr(sys, "stdout", stream)
+    adapter = LoggerAdapter()
+    monkeypatch.setattr(route_module, "_logger", adapter)
+    try:
+        yield stream
+    finally:
+        rover_logger.handlers = saved_handlers
+        rover_logger.propagate = saved_propagate
+
+
+@given("the Rover Service runs for error handling with a captured log")
+def rover_runs_with_captured_log(client, captured_log, context):
+    context["log"] = captured_log
+
+
+@when("I post an invalid command request and read the captured log")
+def post_invalid(client, context):
+    context["response"] = client.post("/simulate", json=INVALID_BODY)
+
+
+@then(parsers.parse("the error response status is {status:d}"))
+def error_response_status(context, status):
+    assert context["response"].status_code == status
+
+
+@then(parsers.parse('the error response has exactly one field containing "{text}"'))
+def error_response_has_one_field(context, text):
+    body = context["response"].json()
+    assert set(body.keys()) == {"error"}
+    assert text in body["error"]
+
+
+@then("the captured log has exactly one JSON line")
+def captured_log_has_one_line(context):
+    assert len(_json_lines(context["log"])) == 1
+
+
+@then(
+    parsers.parse(
+        'the log line has level "{level}" and event "{event}" with result null'
+    )
+)
+def log_line_level_and_event(context, level, event):
+    lines = _json_lines(context["log"])
+    assert len(lines) == 1
+    entry = lines[0]
+    assert entry["level"] == level
+    assert entry["event"] == event
+    assert entry["result"] is None
