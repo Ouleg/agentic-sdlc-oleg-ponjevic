@@ -12,8 +12,8 @@
   ],
   "resources": [
     "file://docs/user-stories/**/*.md",
-    "file://architecture/05-building-block-view.md",
-    "file://architecture/12-glossary.md"
+    "file://docs/architecture/05-building-block-view.md",
+    "file://docs/architecture/12-glossary.md"
   ],
   "hooks": {
     "postToolUse": [

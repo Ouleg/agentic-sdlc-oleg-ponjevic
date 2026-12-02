@@ -1,6 +1,6 @@
 # User Stories — Mars Rover Simulator
 
-Stories are derived from the architecture in `architecture/` (arc42, Module 2).
+Stories are derived from the architecture in `../architecture/` (arc42, Module 2).
 Each file in this folder is a **story bundle**: one original story plus all its
 FE, BE and INFRA sub-stories with GIVEN-WHEN-THEN scenarios.
 

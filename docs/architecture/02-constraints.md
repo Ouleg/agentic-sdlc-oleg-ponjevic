@@ -18,8 +18,8 @@
 | ID   | Constraint | Reason |
 |------|-----------|--------|
 | OC-1 | Architecture is documented using the **arc42 template** with **C4 model** diagrams. | Required by the course; the instructor reviews chapters and diagrams for completeness and consistency. |
-| OC-2 | All diagrams are written in **PlantUML** and stored under `architecture/diagrams/`. | Enables version control and automated SVG generation in CI. |
-| OC-3 | Every significant architectural decision is recorded as an **ADR** in `architecture/09-architecture-decisions.md`. | Provides a traceable decision log for the reviewer and future maintainers. |
+| OC-2 | All diagrams are written in **PlantUML** and stored under `docs/architecture/diagrams/`. | Enables version control and automated SVG generation in CI. |
+| OC-3 | Every significant architectural decision is recorded as an **ADR** in `docs/architecture/09-architecture-decisions.md`. | Provides a traceable decision log for the reviewer and future maintainers. |
 | OC-4 | The CI/CD pipeline must be able to **build, test, and publish the container image to GHCR without manual intervention**. | A core learning objective of the CI/CD module. |
 | OC-5 | The repository follows the **branch-and-PR workflow**; no direct commits to the main branch. | Required by the course; the reviewer approves PRs. |
 
