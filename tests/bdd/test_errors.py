@@ -18,6 +18,7 @@ INVALID_BODY = {
     "grid": {"width": 3, "height": 3, "obstacles": []},
     "commands": "FFX",
 }
+VALID_BODY = {**INVALID_BODY, "commands": "F"}
 
 
 def _json_lines(stream):
@@ -64,6 +65,22 @@ def post_invalid(client, context):
     context["response"] = client.post("/simulate", json=INVALID_BODY)
 
 
+@given(
+    parsers.parse('the Command Executor is replaced by a stub that raises "{message}"')
+)
+def executor_raises(monkeypatch, message):
+    class BoomExecutor:
+        def execute(self, request):
+            raise RuntimeError(message)
+
+    monkeypatch.setattr(route_module, "_executor", BoomExecutor())
+
+
+@when("I post a valid command request")
+def post_valid(client, context):
+    context["response"] = client.post("/simulate", json=VALID_BODY)
+
+
 @then(parsers.parse("the error response status is {status:d}"))
 def error_response_status(context, status):
     assert context["response"].status_code == status
@@ -93,3 +110,20 @@ def log_line_level_and_event(context, level, event):
     assert entry["level"] == level
     assert entry["event"] == event
     assert entry["result"] is None
+
+
+@then("the error response body is exactly the internal error body")
+def error_response_is_fixed_body(context):
+    assert context["response"].json() == {"error": "internal error"}
+
+
+@then(parsers.parse('the error response body does not contain "{text}"'))
+def error_response_leaks_nothing(context, text):
+    assert text not in context["response"].text
+
+
+@then(parsers.parse('the log line contains the traceback for "{message}"'))
+def log_line_contains_traceback(context, message):
+    output = context["log"].getvalue()
+    assert "Traceback (most recent call last)" in output
+    assert f"RuntimeError: {message}" in output

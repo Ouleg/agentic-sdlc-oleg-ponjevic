@@ -137,7 +137,16 @@ def simulate(
     )
     try:
         result = _executor.execute(execution_request)
-    except Exception:
+    except Exception as exc:
+        _logger.log_unhandled_error(
+            request_id=request_id,
+            grid=request.grid,
+            start=request.start,
+            heading=request.heading,
+            command_count=len(execution_request.commands),
+            error=str(exc),
+            duration_ms=(time.perf_counter() - started_at) * 1000,
+        )
         return JSONResponse(status_code=500, content={"error": "internal error"})
     _logger.log_simulation_complete(
         request_id=request_id,

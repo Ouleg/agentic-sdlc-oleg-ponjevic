@@ -7,3 +7,14 @@ Feature: Distinguish validation and unhandled errors
     And the error response has exactly one field containing "X"
     And the captured log has exactly one JSON line
     And the log line has level "WARNING" and event "validation_error" with result null
+
+  Scenario: An unhandled exception returns 500 and one ERROR log entry
+    Given the Rover Service runs for error handling with a captured log
+    And the Command Executor is replaced by a stub that raises "boom"
+    When I post a valid command request
+    Then the error response status is 500
+    And the error response body is exactly the internal error body
+    And the error response body does not contain "boom"
+    And the captured log has exactly one JSON line
+    And the log line has level "ERROR" and event "unhandled_error" with result null
+    And the log line contains the traceback for "boom"
