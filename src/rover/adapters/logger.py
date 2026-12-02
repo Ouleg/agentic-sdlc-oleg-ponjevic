@@ -7,9 +7,24 @@ import sys
 from rover.domain.model import Grid, Heading, Position, SimulationResult
 
 
+def _grid_summary(grid: Grid) -> dict[str, int]:
+    return {
+        "width": grid.width,
+        "height": grid.height,
+        "obstacle_count": len(grid.obstacles),
+    }
+
+
+def _start_summary(start: Position, heading: Heading) -> dict[str, int | str]:
+    return {"x": start.x, "y": start.y, "heading": heading.value}
+
+
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        return json.dumps(record.msg)
+        payload = record.msg
+        if record.exc_info:
+            payload = {**payload, "traceback": self.formatException(record.exc_info)}
+        return json.dumps(payload)
 
 
 class LoggerAdapter:
@@ -36,12 +51,8 @@ class LoggerAdapter:
                 "level": "INFO",
                 "event": "simulation_complete",
                 "request_id": request_id,
-                "grid": {
-                    "width": grid.width,
-                    "height": grid.height,
-                    "obstacle_count": len(grid.obstacles),
-                },
-                "start": {"x": start.x, "y": start.y, "heading": heading.value},
+                "grid": _grid_summary(grid),
+                "start": _start_summary(start, heading),
                 "command_count": command_count,
                 "result": {
                     "x": result.position.x,
@@ -69,17 +80,38 @@ class LoggerAdapter:
                 "level": "WARNING",
                 "event": "validation_error",
                 "request_id": request_id,
-                "grid": {
-                    "width": grid.width,
-                    "height": grid.height,
-                    "obstacle_count": len(grid.obstacles),
-                },
-                "start": {"x": start.x, "y": start.y, "heading": heading.value},
+                "grid": _grid_summary(grid),
+                "start": _start_summary(start, heading),
                 "command_count": command_count,
                 "result": None,
                 "error": error,
                 "duration_ms": duration_ms,
             }
+        )
+
+    def log_unhandled_error(
+        self,
+        request_id: str,
+        grid: Grid,
+        start: Position,
+        heading: Heading,
+        command_count: int,
+        error: str,
+        duration_ms: float,
+    ) -> None:
+        self._logger.error(
+            {
+                "level": "ERROR",
+                "event": "unhandled_error",
+                "request_id": request_id,
+                "grid": _grid_summary(grid),
+                "start": _start_summary(start, heading),
+                "command_count": command_count,
+                "result": None,
+                "error": error,
+                "duration_ms": duration_ms,
+            },
+            exc_info=True,
         )
 
     def log_payload_too_large(
