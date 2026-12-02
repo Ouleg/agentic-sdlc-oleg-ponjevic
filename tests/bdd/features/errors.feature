@@ -18,3 +18,8 @@ Feature: Distinguish validation and unhandled errors
     And the captured log has exactly one JSON line
     And the log line has level "ERROR" and event "unhandled_error" with result null
     And the log line contains the traceback for "boom"
+
+  Scenario: The two error classes are distinguishable by level and event alone
+    Given the Rover Service runs for error handling with a captured log
+    When I process one validation-error request and one unhandled-exception request
+    Then the level and event pairs are ("WARNING", "validation_error") and ("ERROR", "unhandled_error") in that order

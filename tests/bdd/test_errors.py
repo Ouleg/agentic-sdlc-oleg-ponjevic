@@ -81,6 +81,18 @@ def post_valid(client, context):
     context["response"] = client.post("/simulate", json=VALID_BODY)
 
 
+@when("I process one validation-error request and one unhandled-exception request")
+def process_both(client, monkeypatch, context):
+    context["response"] = client.post("/simulate", json=INVALID_BODY)
+
+    class BoomExecutor:
+        def execute(self, request):
+            raise RuntimeError("boom")
+
+    monkeypatch.setattr(route_module, "_executor", BoomExecutor())
+    context["error_response"] = client.post("/simulate", json=VALID_BODY)
+
+
 @then(parsers.parse("the error response status is {status:d}"))
 def error_response_status(context, status):
     assert context["response"].status_code == status
@@ -127,3 +139,12 @@ def log_line_contains_traceback(context, message):
     output = context["log"].getvalue()
     assert "Traceback (most recent call last)" in output
     assert f"RuntimeError: {message}" in output
+
+
+@then(
+    'the level and event pairs are ("WARNING", "validation_error") and '
+    '("ERROR", "unhandled_error") in that order'
+)
+def level_and_event_pairs(context):
+    pairs = [(entry["level"], entry["event"]) for entry in _json_lines(context["log"])]
+    assert pairs == [("WARNING", "validation_error"), ("ERROR", "unhandled_error")]
