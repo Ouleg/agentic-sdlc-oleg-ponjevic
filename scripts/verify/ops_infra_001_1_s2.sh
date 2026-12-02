@@ -13,7 +13,7 @@ TAG="$IMAGE:$SHA"
 # Pre-pull the image (RISK-03 mitigation).
 docker pull "$TAG" >/dev/null
 
-body_file=$(mktemp /tmp/opencode/ops_infra_001_1_s2.XXXXXX.json)
+body_file=$(mktemp /tmp/ops_infra_001_1_s2.XXXXXX.json)
 trap 'docker rm -f ops_infra_001_1_s2_test >/dev/null 2>&1 || true; rm -f "$body_file"' EXIT
 
 # Start without --pull always so Docker uses the local cache (no Pulling step).

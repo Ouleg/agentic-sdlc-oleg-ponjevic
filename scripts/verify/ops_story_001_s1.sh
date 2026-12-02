@@ -14,7 +14,7 @@ TAG="$IMAGE:$SHA"
 # Remove local copy so we prove the pull comes from GHCR.
 docker rmi "$TAG" >/dev/null 2>&1 || true
 
-body_file=$(mktemp /tmp/opencode/ops_story_001_s1.XXXXXX.json)
+body_file=$(mktemp /tmp/ops_story_001_s1.XXXXXX.json)
 trap 'docker rm -f ops_story_001_s1_test >/dev/null 2>&1 || true; rm -f "$body_file"' EXIT
 
 # The scenario command: one docker run pulls and starts the service.

@@ -3,9 +3,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-oversized_file=$(mktemp /tmp/opencode/nav_infra_001_1_s6.XXXXXX.json)
-invalid_file=$(mktemp /tmp/opencode/nav_infra_001_1_s6_resp.XXXXXX.json)
-valid_file=$(mktemp /tmp/opencode/nav_infra_001_1_s6_valid.XXXXXX.json)
+oversized_file=$(mktemp /tmp/nav_infra_001_1_s6.XXXXXX.json)
+invalid_file=$(mktemp /tmp/nav_infra_001_1_s6_resp.XXXXXX.json)
+valid_file=$(mktemp /tmp/nav_infra_001_1_s6_valid.XXXXXX.json)
 
 cleanup() {
   docker compose down >/dev/null 2>&1 || true

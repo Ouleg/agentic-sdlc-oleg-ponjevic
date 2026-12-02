@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-output_file=$(mktemp /tmp/opencode/ops_infra_003_1_s4.XXXXXX.txt)
+output_file=$(mktemp /tmp/ops_infra_003_1_s4.XXXXXX.txt)
 runtime_image=mars-rover-s4
 cleanup() {
   docker rmi "$runtime_image" >/dev/null 2>&1 || true

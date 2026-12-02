@@ -7,7 +7,7 @@ docker compose up -d
 
 body='{"start": {"x": 0, "y": 1, "heading": "E"}, "grid": {"width": 3, "height": 3, "obstacles": [{"x": 1, "y": 1}]}, "commands": "FLFFRFF"}'
 expected='{"position":{"x":2,"y":2},"heading":"E","blocked":[{"index":0,"reason":"obstacle"},{"index":3,"reason":"boundary"}]}'
-response_file=$(mktemp /tmp/opencode/nav_infra_001_1_s3.XXXXXX.json)
+response_file=$(mktemp /tmp/nav_infra_001_1_s3.XXXXXX.json)
 trap 'rm -f "$response_file"' EXIT
 
 status=$(curl --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors \

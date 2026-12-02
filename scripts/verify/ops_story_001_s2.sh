@@ -10,7 +10,7 @@ LATEST_TAG="$IMAGE:latest"
 # Ensure image is available locally.
 docker pull "$LATEST_TAG" >/dev/null
 
-body_file=$(mktemp /tmp/opencode/ops_story_001_s2.XXXXXX.json)
+body_file=$(mktemp /tmp/ops_story_001_s2.XXXXXX.json)
 trap 'docker rm -f ops_story_001_s2_test >/dev/null 2>&1 || true; rm -f "$body_file"' EXIT
 
 docker run --rm -d \

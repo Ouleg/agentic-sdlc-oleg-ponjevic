@@ -10,7 +10,7 @@ docker build -t mars-rover .
 test_cmd=$(docker image inspect mars-rover-tests --format '{{.Config.Cmd}}')
 runtime_cmd=$(docker image inspect mars-rover --format '{{.Config.Cmd}}')
 
-output_file=$(mktemp /tmp/opencode/nav_infra_001_3_s7.XXXXXX.txt)
+output_file=$(mktemp /tmp/nav_infra_001_3_s7.XXXXXX.txt)
 run_status=0
 docker run --rm mars-rover-tests >"$output_file" 2>&1 || run_status=$?
 
