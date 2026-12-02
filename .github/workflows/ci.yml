@@ -3,13 +3,6 @@ name: CI
 on:
   push:
     branches: [main, 'feature/**', 'fix/**']
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'Dockerfile'
-      - 'requirements.txt'
-      - 'pyproject.toml'
-      - '.github/workflows/ci.yml'
   pull_request:
     branches: [main]
     paths:
@@ -23,6 +16,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  IMAGE_NAME: ghcr.io/ouleg/agentic-sdlc-oleg-ponjevic
 
 jobs:
   build-and-test:
@@ -43,3 +39,15 @@ jobs:
 
       - name: Run tests in container
         run: docker run --rm mars-rover-tests
+
+      - name: Build runtime image (no push)
+        run: docker build -t "$IMAGE_NAME:${{ github.sha }}" .
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4

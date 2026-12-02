@@ -17,4 +17,4 @@ Feature: Keep the generated OpenAPI contract consistent with the domain types
     When the contract check runs against that variant
     Then the contract check exits with a non-zero result
     And the contract check failure names both heading and direction
-    And the workflow runs the contract check before the full test stage and has no docker push
+    And the workflow runs the contract check before the full test stage and gates publication behind a main-only job

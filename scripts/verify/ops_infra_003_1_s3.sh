@@ -39,12 +39,25 @@ run_status=0
 docker run --rm mars-rover-contract pytest tests/unit/adapters/test_contract.py -v \
   >"$output_file" 2>&1 || run_status=$?
 
-# Publication must be blocked: the workflow has no push or GHCR stage.
-if grep -qE "docker[[:space:]]+push|ghcr\.io" .github/workflows/ci.yml; then
-  echo "workflow publishes an image; a diverged contract must block it" >&2
-  cat .github/workflows/ci.yml >&2
-  exit 1
-fi
+# Publication is gated: it lives in a main-only job that needs the checks, so a
+# diverged contract blocks it before any image is pushed.
+python3 - <<'PY'
+from pathlib import Path
+
+workflow = Path(".github/workflows/ci.yml").read_text()
+
+assert "github.event_name == 'push' && github.ref == 'refs/heads/main'" in workflow, (
+    "publication must run only for a push to main"
+)
+assert "needs: build-and-test" in workflow, (
+    "publication must wait for the checks and tests job"
+)
+build_and_test_job = workflow.split("publish:", 1)[0]
+assert "docker push" not in build_and_test_job, (
+    "the checks and tests job must never push an image"
+)
+print("publication is gated behind the checks and tests")
+PY
 
 python3 - "$run_status" "$output_file" <<'PY'
 import sys
