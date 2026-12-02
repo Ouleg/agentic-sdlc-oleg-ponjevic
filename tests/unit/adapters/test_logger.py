@@ -1,0 +1,47 @@
+import io
+import json
+import sys
+
+from rover.adapters.logger import LoggerAdapter
+from rover.domain.model import Grid, Heading, Position
+
+
+def _json_lines(stream):
+    return [
+        json.loads(line)
+        for line in stream.getvalue().splitlines()
+        if line.strip().startswith("{")
+    ]
+
+
+def test_ops_be_002_2_s1_validation_warning_contains_the_mandatory_fields(monkeypatch):
+    """OPS-BE-002.2-S1"""
+    # GIVEN
+    stream = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", stream)
+    adapter = LoggerAdapter()
+
+    # WHEN
+    adapter.log_validation_error(
+        request_id="request-1",
+        grid=Grid(width=3, height=3),
+        start=Position(0, 0),
+        heading=Heading.N,
+        command_count=3,
+        error="unknown command X",
+        duration_ms=1.5,
+    )
+
+    # THEN
+    lines = _json_lines(stream)
+    assert len(lines) == 1
+    entry = lines[0]
+    assert entry["level"] == "WARNING"
+    assert entry["event"] == "validation_error"
+    assert entry["error"] == "unknown command X"
+    assert entry["result"] is None
+    assert entry["request_id"] == "request-1"
+    assert entry["grid"] == {"width": 3, "height": 3, "obstacle_count": 0}
+    assert entry["start"] == {"x": 0, "y": 0, "heading": "N"}
+    assert entry["command_count"] == 3
+    assert isinstance(entry["duration_ms"], int | float)
