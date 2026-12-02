@@ -61,3 +61,34 @@ def test_ops_infra_003_1_s1_a_pull_request_run_checks_and_builds_but_never_publi
         "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     )
     assert "build-and-test" in _needs(publish_job)
+
+
+def test_ops_infra_003_1_s2_a_merge_run_logs_in_and_pushes_both_image_tags():
+    """OPS-INFRA-003.1-S2"""
+    # GIVEN
+    workflow = load_workflow()
+
+    # WHEN
+    publish_job = workflow["jobs"]["publish"]
+    commands = _runs(publish_job)
+
+    # THEN
+    # The image lives in the lowercase GHCR path for this repository.
+    assert workflow["env"]["IMAGE_NAME"] == "ghcr.io/ouleg/agentic-sdlc-oleg-ponjevic"
+
+    # It logs in with the automatic GITHUB_TOKEN, never a long-lived credential.
+    assert "docker login ghcr.io" in commands
+    assert "secrets.GITHUB_TOKEN" in commands
+
+    # Both the immutable commit tag and latest are pushed.
+    assert "docker push" in commands
+    assert "github.sha" in commands
+    assert ":latest" in commands
+
+    # Only the publish job may write packages; the default stays read-only.
+    assert workflow["permissions"] == {"contents": "read"}
+    assert publish_job["permissions"]["packages"] == "write"
+
+    # No cloud credentials, SAM or IAM configuration anywhere in the publish step.
+    for forbidden in ("aws", "sam", "cloudformation", "iam"):
+        assert forbidden not in commands.lower()
