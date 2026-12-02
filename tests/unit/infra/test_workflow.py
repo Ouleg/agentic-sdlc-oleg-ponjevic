@@ -117,3 +117,28 @@ def test_ops_infra_003_2_s2_the_published_image_is_smoke_tested_after_pushing():
     assert "-X POST" in commands
     assert "/simulate" in commands
     assert '{"position":{"x":2,"y":2},"heading":"E","blocked":[]}' in commands
+
+
+def test_ops_infra_003_2_s1_a_failing_test_blocks_publication():
+    """OPS-INFRA-003.2-S1"""
+    # GIVEN
+    workflow = load_workflow()
+
+    # WHEN
+    publish_job = workflow["jobs"]["publish"]
+    build_job = workflow["jobs"]["build-and-test"]
+    build_commands = _runs(build_job)
+
+    # THEN
+    # Publication depends on the unit/contract test job, so a failure there means
+    # the publish job is skipped and no tag is pushed.
+    assert "build-and-test" in _needs(publish_job)
+    assert "always()" not in publish_job.get("if", "")
+
+    # No step can swallow a failure or force publication anyway.
+    for step in build_job["steps"]:
+        assert step.get("continue-on-error") is not True
+        assert not step.get("if")
+
+    # The commit tag is pushed only by the gated publish job, never here.
+    assert "docker push" not in build_commands
