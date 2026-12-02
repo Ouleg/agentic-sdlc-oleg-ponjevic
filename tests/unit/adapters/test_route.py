@@ -54,6 +54,33 @@ def test_input_be_002_1_s1_oversized_body_returns_413_and_never_executes(monkeyp
     assert spy.calls == 0
 
 
+def test_input_be_002_1_s2_body_at_the_cap_is_accepted():
+    """INPUT-BE-002.1-S2"""
+    # GIVEN
+    client = TestClient(app)
+    body = _canonical_body("F" * _COMMANDS_AT_CAP)
+    assert len(body) == MAX_BODY_BYTES
+
+    # WHEN
+    response = client.post(
+        "/simulate",
+        content=body,
+        headers={"Content-Type": "application/json"},
+    )
+
+    # THEN
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["position"] == {"x": 0, "y": 0}
+    assert payload["heading"] == "N"
+    blocked = payload["blocked"]
+    assert len(blocked) == _COMMANDS_AT_CAP
+    assert blocked[0] == {"index": 0, "reason": "boundary"}
+    assert blocked[-1] == {"index": _COMMANDS_AT_CAP - 1, "reason": "boundary"}
+    assert [entry["index"] for entry in blocked] == list(range(_COMMANDS_AT_CAP))
+    assert all(entry["reason"] == "boundary" for entry in blocked)
+
+
 def test_input_be_001_2_s1_invalid_command_returns_400_and_never_executes(monkeypatch):
     """INPUT-BE-001.2-S1"""
     # GIVEN
