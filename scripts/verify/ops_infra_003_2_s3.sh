@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-output_file=$(mktemp /tmp/opencode/ops_infra_003_2_s3.XXXXXX.txt)
+output_file=$(mktemp /tmp/ops_infra_003_2_s3.XXXXXX.txt)
 trap 'rm -f "$output_file"' EXIT
 
 # The run history must surface a dedicated, named contract-check step.

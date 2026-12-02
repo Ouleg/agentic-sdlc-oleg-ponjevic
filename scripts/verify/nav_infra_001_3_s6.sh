@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-output_file=$(mktemp /tmp/opencode/nav_infra_001_3_s6.XXXXXX.txt)
+output_file=$(mktemp /tmp/nav_infra_001_3_s6.XXXXXX.txt)
 trap 'rm -f "$output_file"' EXIT
 
 docker build --target test -t mars-rover-tests .

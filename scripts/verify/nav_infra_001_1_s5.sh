@@ -3,8 +3,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-invalid_file=$(mktemp /tmp/opencode/nav_infra_001_1_s5_invalid.XXXXXX.json)
-valid_file=$(mktemp /tmp/opencode/nav_infra_001_1_s5_valid.XXXXXX.json)
+invalid_file=$(mktemp /tmp/nav_infra_001_1_s5_invalid.XXXXXX.json)
+valid_file=$(mktemp /tmp/nav_infra_001_1_s5_valid.XXXXXX.json)
 
 cleanup() {
   docker compose down >/dev/null 2>&1 || true

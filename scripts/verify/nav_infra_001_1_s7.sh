@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-body_file=$(mktemp /tmp/opencode/nav_infra_001_1_s7.XXXXXX.json)
+body_file=$(mktemp /tmp/nav_infra_001_1_s7.XXXXXX.json)
 trap 'docker rm -f mars-rover-local >/dev/null 2>&1 || true; rm -f "$body_file"' EXIT
 
 docker rmi mars-rover >/dev/null 2>&1 || true

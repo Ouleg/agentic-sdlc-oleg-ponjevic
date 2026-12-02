@@ -4,9 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 route_file=src/rover/adapters/route.py
-backup=$(mktemp /tmp/opencode/ops_infra_003_1_s3_route.XXXXXX.py)
+backup=$(mktemp /tmp/ops_infra_003_1_s3_route.XXXXXX.py)
 cp "$route_file" "$backup"
-output_file=$(mktemp /tmp/opencode/ops_infra_003_1_s3_log.XXXXXX.txt)
+output_file=$(mktemp /tmp/ops_infra_003_1_s3_log.XXXXXX.txt)
 
 cleanup() {
   cp "$backup" "$route_file"

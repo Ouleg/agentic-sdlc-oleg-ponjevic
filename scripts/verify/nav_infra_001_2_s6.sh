@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-output_file=$(mktemp /tmp/opencode/nav_infra_001_2_s6.XXXXXX.txt)
+output_file=$(mktemp /tmp/nav_infra_001_2_s6.XXXXXX.txt)
 cleanup() {
   docker rm -f mars-rover-error >/dev/null 2>&1 || true
   rm -f "$output_file"

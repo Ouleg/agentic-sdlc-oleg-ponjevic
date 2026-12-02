@@ -3,8 +3,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-invalid_file=/tmp/opencode/nav-infra-001-1-s8-invalid.json
-valid_file=/tmp/opencode/nav-infra-001-1-s8-valid.json
+invalid_file=/tmp/nav-infra-001-1-s8-invalid.json
+valid_file=/tmp/nav-infra-001-1-s8-valid.json
 
 cleanup() {
   docker rm -f mars-rover-input >/dev/null 2>&1 || true
