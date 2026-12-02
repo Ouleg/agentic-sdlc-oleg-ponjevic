@@ -18,6 +18,9 @@ class Command(Enum):
     R = "R"
 
 
+BlockedReason = Literal["obstacle", "boundary"]
+
+
 @dataclass(frozen=True)
 class Position:
     x: int
@@ -42,7 +45,7 @@ class SimulationRequest:
 @dataclass(frozen=True)
 class BlockedMove:
     index: int
-    reason: Literal["obstacle", "boundary"]
+    reason: BlockedReason
 
 
 @dataclass(frozen=True)

@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from rover.adapters.logger import LoggerAdapter
 from rover.domain.executor import CommandExecutor
 from rover.domain.model import (
+    BlockedReason,
     Command,
     Grid,
     Heading,
@@ -62,7 +63,7 @@ class PositionPayload(BaseModel):
 
 
 class StartPayload(PositionPayload):
-    heading: str
+    heading: Heading
 
 
 class GridPayload(BaseModel):
@@ -79,12 +80,12 @@ class SimulationRequestPayload(BaseModel):
 
 class BlockedMovePayload(BaseModel):
     index: int
-    reason: str
+    reason: BlockedReason
 
 
 class SimulationResultPayload(BaseModel):
     position: PositionPayload
-    heading: str
+    heading: Heading
     blocked: list[BlockedMovePayload]
 
 
@@ -107,7 +108,7 @@ def simulate(
     # an unknown character raises ValidationError instead of failing deserialisation.
     request = SimulationRequest(
         start=Position(x=payload.start.x, y=payload.start.y),
-        heading=Heading(payload.start.heading),
+        heading=payload.start.heading,
         grid=Grid(
             width=payload.grid.width,
             height=payload.grid.height,
@@ -159,7 +160,7 @@ def simulate(
     )
     return SimulationResultPayload(
         position=PositionPayload(x=result.position.x, y=result.position.y),
-        heading=result.heading.value,
+        heading=result.heading,
         blocked=[
             BlockedMovePayload(index=move.index, reason=move.reason)
             for move in result.blocked
