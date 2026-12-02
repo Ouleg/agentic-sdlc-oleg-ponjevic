@@ -25,9 +25,18 @@ assert check_index < full_index, (
     "contract-check must run before the full test stage so later stages are skipped"
 )
 
-# Stages 6-7 (publish and smoke test) must never appear after a failed check.
-for forbidden in ("docker push", "ghcr.io", "smoke-test"):
-    assert forbidden not in workflow, f"unexpected publication/smoke stage: {forbidden}"
+# Publication is gated: a main-only job that needs the checks, and the checks
+# job itself never pushes.
+assert "github.event_name == 'push' && github.ref == 'refs/heads/main'" in workflow, (
+    "publication must run only for a push to main"
+)
+assert "needs: build-and-test" in workflow, (
+    "publication must wait for the checks and tests job"
+)
+build_and_test_job = workflow.split("publish:", 1)[0]
+assert "docker push" not in build_and_test_job, (
+    "the checks and tests job must never push an image"
+)
 
 print("workflow contract-check OK")
 PY

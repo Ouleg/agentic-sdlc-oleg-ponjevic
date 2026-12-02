@@ -215,14 +215,22 @@ def contract_check_names_both(context):
 
 
 @then(
-    "the workflow runs the contract check before the full test stage and has no "
-    "docker push"
+    "the workflow runs the contract check before the full test stage and gates "
+    "publication behind a main-only job"
 )
 def workflow_runs_contract_check_before_publication():
     workflow_path = Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml"
     workflow = workflow_path.read_text()
-    assert "docker push" not in workflow
-    assert "ghcr.io" not in workflow
     assert workflow.index("name: contract-check") < workflow.index(
         "name: Run tests in container"
     )
+
+    # Publication is a separate job, only on a push to main, after the checks pass.
+    assert (
+        "if: github.event_name == 'push' && github.ref == 'refs/heads/main'" in workflow
+    )
+    assert "needs: build-and-test" in workflow
+
+    # The checks and tests job itself never pushes an image.
+    build_and_test_job = workflow.split("publish:", 1)[0]
+    assert "docker push" not in build_and_test_job
