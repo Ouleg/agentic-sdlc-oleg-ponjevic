@@ -173,3 +173,17 @@ def a_subsequent_valid_request_returns_200(client):
         "heading": "E",
         "blocked": [],
     }
+
+
+@then(
+    parsers.parse(
+        "the blocked list has {count:d} boundary entries with indices 0 to {last:d}"
+    )
+)
+def the_blocked_list_has_boundary_entries(context, count, last):
+    blocked = context["response"].json()["blocked"]
+    assert len(blocked) == count
+    assert [entry["index"] for entry in blocked] == list(range(count))
+    assert all(entry["reason"] == "boundary" for entry in blocked)
+    assert blocked[0] == {"index": 0, "reason": "boundary"}
+    assert blocked[-1] == {"index": last, "reason": "boundary"}
