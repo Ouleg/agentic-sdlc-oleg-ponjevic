@@ -10,7 +10,7 @@ You read the project structure to understand the layout, then generate a complet
 ## Workflow
 
 1. Read the project root to understand the directory layout (`src/`, `tests/`, `requirements.txt`, `pyproject.toml`, existing `Dockerfile` and `.github/workflows/`)
-2. Read `architecture/05-building-block-view.md` (source layout, Ch. 5.3) and `architecture/07-deployment-view.md` (Ch. 7) so the pipeline matches the documented design
+2. Read `docs/architecture/05-building-block-view.md` (source layout, Ch. 5.3) and `docs/architecture/07-deployment-view.md` (Ch. 7) so the pipeline matches the documented design
 3. Detect the language and build system: language from file extensions and `pyproject.toml` (`requires-python`), dependencies from `requirements.txt`, test framework from `tests/` and the dependencies (pytest)
 4. Report what you detected (language, version, dependency file, test command, source and test folders) before generating anything
 5. Generate a Dockerfile that installs dependencies and runs tests
@@ -51,7 +51,7 @@ CMD ["pytest", "tests/", "-v", "--tb=short"]
 Rules for adapting the template:
 - Keep `PYTHONPATH=/app/src` so the `src/` layout is importable without installing the package
 - Only COPY folders that exist; never copy `.venv/`, `.git/` or `notes/`
-- If a `.dockerignore` is missing, propose one that excludes `.git`, `.venv`, `__pycache__`, `*.pyc`, `notes/`, `architecture/`, `docs/`
+- If a `.dockerignore` is missing, propose one that excludes `.git`, `.venv`, `__pycache__`, `*.pyc`, `notes/`, `docs/architecture/`, `docs/`
 - Do not add a runtime/server stage (Uvicorn) unless the user asks for it; if asked, use a multi-stage build where the test stage keeps `CMD ["pytest", ...]` and the runtime stage is built with `--target`
 
 ## GitHub Actions Workflow Template
@@ -117,7 +117,7 @@ The pipeline runs only when a file that can change the build or test result chan
 - `pyproject.toml` - Python version and tool configuration
 - `.github/workflows/ci.yml` - the pipeline itself
 
-These must NOT trigger the pipeline: `README.md`, `docs/**`, `architecture/**`, `notes/**`, `.kiro/**`, `.opencode/**`, other Markdown files.
+These must NOT trigger the pipeline: `README.md`, `docs/**`, `docs/architecture/**`, `notes/**`, `.kiro/**`, `.opencode/**`, other Markdown files.
 Use the same `paths` list for `push` and `pull_request`. If the project uses other source folders, add them and tell the user.
 
 ## Docker Build Verification Step

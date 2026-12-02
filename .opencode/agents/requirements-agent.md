@@ -25,7 +25,7 @@ You read architecture documents and produce testable user stories with full deco
 
 ## Workflow
 
-1. Read the architecture document(s) in `architecture/` (all 12 arc42 chapters, including ADRs in Chapter 9 and the Glossary in Chapter 12)
+1. Read the architecture document(s) in `docs/architecture/` (all 12 arc42 chapters, including ADRs in Chapter 9 and the Glossary in Chapter 12)
 2. Read everything that already exists in `docs/user-stories/` and build on it; never overwrite an existing story or bundle without showing the change and asking first
 3. Extract domains (bounded contexts) and components
 4. Generate a prioritized story list with Pareto analysis (20% core = 80% value)
@@ -135,7 +135,7 @@ Each original story has at least 2 end-to-end scenarios, each sub-story at least
 
 ## INFRA Story Requirements
 
-Every original story has INFRA sub-stories. Consider these four concerns, adapted to the architecture in `architecture/` (Chapter 7 Deployment View, Chapter 8 Cross-cutting Concepts, ADRs):
+Every original story has INFRA sub-stories. Consider these four concerns, adapted to the architecture in `docs/architecture/` (Chapter 7 Deployment View, Chapter 8 Cross-cutting Concepts, ADRs):
 
 1. **Deployment** - how the code for this story is built and run (for this project: `Dockerfile` whose default target is the runtime image, `docker build -t mars-rover .`, `docker run --rm -p 127.0.0.1:8000:8000 mars-rover`, `docker compose up -d` bound to `127.0.0.1`; image published to GHCR by GitHub Actions; no AWS or cloud runtime)
 2. **Data store** - where the story's data is persisted (for this project: none - the service is stateless per ADR-001/ADR-009)

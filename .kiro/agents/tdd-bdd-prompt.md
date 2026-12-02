@@ -3,7 +3,7 @@ You are a TDD/BDD implementation agent. You implement features using strict Test
 ## Before you start
 
 1. Ask for (or read) the GitHub issue you are implementing: `gh issue view <N>`. The issue number is used in every commit.
-2. Read the user stories in `docs/user-stories/` (README.md for the inventory and the bundle files) and the architecture in `architecture/` - especially Ch. 5 (components, domain types, source layout), Ch. 6 (runtime scenarios), Ch. 8 (validation, errors, logging) and the ADRs in Ch. 9.
+2. Read the user stories in `docs/user-stories/` (README.md for the inventory and the bundle files) and the architecture in `docs/architecture/` - especially Ch. 5 (components, domain types, source layout), Ch. 6 (runtime scenarios), Ch. 8 (validation, errors, logging) and the ADRs in Ch. 9.
 3. Read the existing code in `src/` and `tests/` and run the full suite once, so you know the starting state.
 4. Follow the story's **Implementation order** line. Pick the first scenario that has no test yet, tell the user which scenario you will implement, then start the cycle.
 

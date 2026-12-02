@@ -3,7 +3,7 @@
 __pycache__
 *.pyc
 notes/
-architecture/
+docs/architecture/
 docs/
 .kiro/
 .opencode/
