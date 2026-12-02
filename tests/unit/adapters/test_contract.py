@@ -3,8 +3,16 @@
 from dataclasses import fields
 from typing import get_args
 
+import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 
+from rover.adapters.route import (
+    BlockedMovePayload,
+    PositionPayload,
+    SimulationRequestPayload,
+)
 from rover.domain.model import (
     BlockedMove,
     Grid,
@@ -107,3 +115,36 @@ def test_ops_be_004_1_s1_generated_schemas_match_the_domain_types():
     request, response = _simulate_schemas(document)
     assert _fields(request) == {"start", "grid", "commands"}
     assert _fields(response) == {"position", "heading", "blocked"}
+
+
+class _DirectionResultPayload(BaseModel):
+    """Test-only route response model that renames `heading` to `direction`."""
+
+    position: PositionPayload
+    direction: str
+    blocked: list[BlockedMovePayload]
+
+
+def _diverged_app() -> FastAPI:
+    variant = FastAPI()
+
+    @variant.post("/simulate", response_model=_DirectionResultPayload)
+    def _simulate(payload: SimulationRequestPayload) -> _DirectionResultPayload:
+        raise NotImplementedError
+
+    return variant
+
+
+def test_ops_be_004_1_s2_a_renamed_response_field_is_detected():
+    """OPS-BE-004.1-S2"""
+    # GIVEN
+    document = TestClient(_diverged_app()).get("/openapi.json").json()
+
+    # WHEN
+    with pytest.raises(AssertionError) as excinfo:
+        assert_contract_matches(document)
+
+    # THEN
+    message = str(excinfo.value)
+    assert "heading" in message
+    assert "direction" in message
