@@ -312,3 +312,49 @@ Not applicable — no hand-off was required.
 - Result: implemented
 - Failing Scenario ID: none
 - Commit SHA: ed879880ef5d10c35d5c63f898aa02861dbda9dc
+
+## 2026-12-03T13:25:40Z — normal run (issue #43)
+
+### Queue
+| Priority | Story ID | Title | Bundle file | Status |
+|----------|----------|-------|-------------|--------|
+| 1 | NAV-STORY-001 | Execute a command sequence | docs/user-stories/navigation.md | implemented |
+| 2 | NAV-STORY-002 | Report blocked moves and keep executing | docs/user-stories/navigation.md | implemented |
+| 3 | INPUT-STORY-001 | Reject invalid mission input | docs/user-stories/mission-input.md | implemented |
+| 4 | OPS-STORY-003 | Publish the image on every merge to main | docs/user-stories/operations.md | implemented |
+| 5 | OPS-STORY-001 | Run a published image tag locally | docs/user-stories/operations.md | implemented |
+| 6 | OPS-STORY-002 | Distinguish validation and unhandled errors | docs/user-stories/operations.md | implemented |
+| 7 | OPS-STORY-004 | Keep the OpenAPI contract consistent with domain types | docs/user-stories/operations.md | pending |
+| 8 | INPUT-STORY-002 | Reject oversized request bodies | docs/user-stories/mission-input.md | pending |
+
+### Selected story
+- Story: OPS-STORY-004 — Keep the OpenAPI contract consistent with domain types
+- Bundle: docs/user-stories/operations.md
+- Scenarios: OPS-STORY-004-S1, OPS-STORY-004-S2, OPS-BE-004.1-S1, OPS-BE-004.1-S2, OPS-INFRA-003.1-S3, OPS-INFRA-003.2-S3, NAV-INFRA-001.3-S5
+
+### Verification
+Authoritative suite: `docker build --target test -t kata-tests . && docker run --rm kata-tests` — build and run exit `0`; `51 passed`; no `FAILED`/`ERROR`.
+
+| Scenario ID | Evidence (test / BDD / script) | Result | Notes |
+|-------------|--------------------------------|--------|-------|
+| OPS-STORY-004-S1 | BDD `tests/bdd/features/contract.feature` — "A client built from the contract can run a Simulation" (`test_a_client_built_from_the_contract_can_run_a_simulation`) | PASS | `/openapi.json` 200; `/simulate` `post`; request fields exactly `start`, `grid`, `commands`; response exactly `position`, `heading`, `blocked`; blocked items exactly `index`, `reason`; enums match domain; client-built request returns 200 exact body |
+| OPS-STORY-004-S2 | BDD `tests/bdd/features/contract.feature` — "A route-model divergence fails the contract check before publication" (`test_a_routemodel_divergence_fails_the_contract_check_before_publication`) + `scripts/verify/ops_infra_003_1_s3.sh` | PASS | test-only `heading`→`direction` variant makes the contract check fail and names both fields; workflow gates publication behind the checks job. Synthetic commit `4d5e6f7`/GHCR tag assertions are not reproducible against real GHCR; workflow gating is proven directly and no push or tag path is available to the diverged build |
+| OPS-BE-004.1-S1 | `tests/unit/adapters/test_contract.py::test_ops_be_004_1_s1_generated_schemas_match_the_domain_types` | PASS | zero differing fields; request `start`, `grid`, `commands`; response `position`, `heading`, `blocked` |
+| OPS-BE-004.1-S2 | `tests/unit/adapters/test_contract.py::test_ops_be_004_1_s2_a_renamed_response_field_is_detected` | PASS | `AssertionError` message contains both `heading` and `direction` |
+| OPS-INFRA-003.1-S3 | `scripts/verify/ops_infra_003_1_s3.sh` | PASS | exit 0; injected response-field divergence makes the contract test fail with `heading` and `direction`; publication gated behind `build-and-test`, main-only and no `docker push` in the checks job; `src/rover/adapters/route.py` restored byte-identical |
+| OPS-INFRA-003.2-S3 | `scripts/verify/ops_infra_003_2_s3.sh` | PASS | exit 0; workflow has named `contract-check` before the full suite; contract test green in the test target; publication requires `build-and-test` and is main-only |
+| NAV-INFRA-001.3-S5 | `scripts/verify/nav_infra_001_3_s5.sh` | PASS | exit 0; `--target test` build/run green; test CMD `pytest` not `uvicorn`; `N passed`; no `FAILED`/`ERROR`/`ModuleNotFoundError`/`Uvicorn running on` |
+
+### Hand-off
+- Subagent: none
+- Scenarios sent: none
+- Report: not applicable
+- Commit SHAs: none
+
+### Re-verification (after hand-off)
+Not applicable — no hand-off was required.
+
+### Result
+- Result: implemented
+- Failing Scenario ID: none
+- Commit SHA: 76dcf8581e67ce2ee0ca0ebe174fe2f8fc6fa0fb
