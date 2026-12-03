@@ -110,3 +110,59 @@ Not applicable — no hand-off was required.
 - Result: implemented
 - Failing Scenario ID: none
 - Commit SHA: 9188a14aed487d0006d7ea5b65111dc9a27c5056
+
+## 2026-12-03T13:14:58Z — normal run (issue #43)
+
+### Queue
+| Priority | Story ID | Title | Bundle file | Status |
+|----------|----------|-------|-------------|--------|
+| 1 | NAV-STORY-001 | Execute a command sequence | docs/user-stories/navigation.md | implemented |
+| 2 | NAV-STORY-002 | Report blocked moves and keep executing | docs/user-stories/navigation.md | implemented |
+| 3 | INPUT-STORY-001 | Reject invalid mission input | docs/user-stories/mission-input.md | pending |
+| 4 | OPS-STORY-003 | Publish the image on every merge to main | docs/user-stories/operations.md | pending |
+| 5 | OPS-STORY-001 | Run a published image tag locally | docs/user-stories/operations.md | pending |
+| 6 | OPS-STORY-002 | Distinguish validation and unhandled errors | docs/user-stories/operations.md | pending |
+| 7 | OPS-STORY-004 | Keep the OpenAPI contract consistent with domain types | docs/user-stories/operations.md | pending |
+| 8 | INPUT-STORY-002 | Reject oversized request bodies | docs/user-stories/mission-input.md | pending |
+
+### Selected story
+- Story: INPUT-STORY-001 — Reject invalid mission input
+- Bundle: docs/user-stories/mission-input.md
+- Scenarios: INPUT-STORY-001-S1, INPUT-STORY-001-S2, INPUT-STORY-001-S3, INPUT-BE-001.1-S1, INPUT-BE-001.1-S2, INPUT-BE-001.1-S3, INPUT-BE-001.1-S4, INPUT-BE-001.1-S5, INPUT-BE-001.2-S1, INPUT-BE-001.2-S2, INPUT-BE-001.2-S3, INPUT-BE-001.2-S4, NAV-INFRA-001.1-S4, NAV-INFRA-001.1-S8, NAV-INFRA-001.3-S5, NAV-INFRA-001.3-S6, NAV-INFRA-001.2-S3
+
+### Verification
+Authoritative suite: `docker build --target test -t kata-tests . && docker run --rm kata-tests` — build and run exit `0`; `51 passed`; no `FAILED`/`ERROR`.
+
+| Scenario ID | Evidence (test / BDD / script) | Result | Notes |
+|-------------|--------------------------------|--------|-------|
+| INPUT-STORY-001-S1 | BDD `tests/bdd/features/simulate.feature` — "An unknown command character is rejected" (`test_an_unknown_command_character_is_rejected`) | PASS | status 400; one `error` containing `X`; no result fields |
+| INPUT-STORY-001-S2 | BDD `tests/bdd/features/simulate.feature` — "A start position on an obstacle is rejected" (`test_a_start_position_on_an_obstacle_is_rejected`) | PASS | status 400; one `error`; no result fields |
+| INPUT-STORY-001-S3 | BDD `tests/bdd/features/simulate.feature` — "An empty grid is rejected" (`test_an_empty_grid_is_rejected`) | PASS | status 400; one `error`; no result fields |
+| INPUT-BE-001.1-S1 | `tests/unit/domain/test_validator.py::test_input_be_001_1_s1_unknown_command_character_raises_validation_error` | PASS | `ValidationError` message contains `X` |
+| INPUT-BE-001.1-S2 | `tests/unit/domain/test_validator.py::test_input_be_001_1_s2_start_position_outside_the_grid_raises_validation_error` | PASS | `x` 3 ≥ `width` 3 rejected |
+| INPUT-BE-001.1-S3 | `tests/unit/domain/test_validator.py::test_input_be_001_1_s3_start_position_on_an_obstacle_raises_validation_error` | PASS | start on obstacle rejected |
+| INPUT-BE-001.1-S4 | `tests/unit/domain/test_validator.py::test_input_be_001_1_s4_empty_grid_raises_validation_error` | PASS | `width` 0 < 1 rejected |
+| INPUT-BE-001.1-S5 | `tests/unit/domain/test_validator.py::test_input_be_001_1_s5_an_empty_command_list_is_valid_and_does_not_raise` | PASS | `validate` returns `None` |
+| INPUT-BE-001.2-S1 | `tests/unit/adapters/test_route.py::test_input_be_001_2_s1_invalid_command_returns_400_and_never_executes` | PASS | status 400; `error` contains `X`; `execute` called zero times |
+| INPUT-BE-001.2-S2 | `tests/unit/adapters/test_route.py::test_input_be_001_2_s2_start_position_outside_the_grid_returns_400` | PASS | status 400; `error` only |
+| INPUT-BE-001.2-S3 | `tests/unit/adapters/test_route.py::test_input_be_001_2_s3_an_empty_grid_returns_400` | PASS | status 400; `error` only |
+| INPUT-BE-001.2-S4 | `tests/unit/adapters/test_route.py::test_input_be_001_2_s4_an_empty_command_string_is_still_a_valid_request` | PASS | status 200; `(3,1)`/`W`; empty blocked |
+| NAV-INFRA-001.1-S4 | `scripts/verify/nav_infra_001_1_s4.sh` | PASS | exit 0; invalid `400` with `error` containing `X`; valid `200` exact body |
+| NAV-INFRA-001.1-S8 | `scripts/verify/nav_infra_001_1_s8.sh` | PASS | exit 0; default CMD `uvicorn`; invalid `400`; valid `200`; container running |
+| NAV-INFRA-001.3-S5 | `scripts/verify/nav_infra_001_3_s5.sh` | PASS | exit 0; test build/run green; `N passed`; no `FAILED`/`ERROR` |
+| NAV-INFRA-001.3-S6 | `scripts/verify/nav_infra_001_3_s6.sh` | PASS | exit 0; `test_route.py` and `test_simulate.py` `PASSED`; no `FAILED`/`ERROR`/`ModuleNotFoundError` |
+| NAV-INFRA-001.2-S3 | `scripts/verify/nav_infra_001_2_s3.sh` | PASS | exit 0; one WARNING `validation_error` line with `result` `null` and `error` containing `X` |
+
+### Hand-off
+- Subagent: none
+- Scenarios sent: none
+- Report: not applicable
+- Commit SHAs: none
+
+### Re-verification (after hand-off)
+Not applicable — no hand-off was required.
+
+### Result
+- Result: implemented
+- Failing Scenario ID: none
+- Commit SHA: b063b7587eb504609c57b5a63c306bfe5fff10a2
