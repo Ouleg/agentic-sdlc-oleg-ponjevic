@@ -166,3 +166,50 @@ Not applicable — no hand-off was required.
 - Result: implemented
 - Failing Scenario ID: none
 - Commit SHA: b063b7587eb504609c57b5a63c306bfe5fff10a2
+
+## 2026-12-03T13:21:45Z — normal run (issue #43)
+
+### Queue
+| Priority | Story ID | Title | Bundle file | Status |
+|----------|----------|-------|-------------|--------|
+| 1 | NAV-STORY-001 | Execute a command sequence | docs/user-stories/navigation.md | implemented |
+| 2 | NAV-STORY-002 | Report blocked moves and keep executing | docs/user-stories/navigation.md | implemented |
+| 3 | INPUT-STORY-001 | Reject invalid mission input | docs/user-stories/mission-input.md | implemented |
+| 4 | OPS-STORY-003 | Publish the image on every merge to main | docs/user-stories/operations.md | pending |
+| 5 | OPS-STORY-001 | Run a published image tag locally | docs/user-stories/operations.md | pending |
+| 6 | OPS-STORY-002 | Distinguish validation and unhandled errors | docs/user-stories/operations.md | pending |
+| 7 | OPS-STORY-004 | Keep the OpenAPI contract consistent with domain types | docs/user-stories/operations.md | pending |
+| 8 | INPUT-STORY-002 | Reject oversized request bodies | docs/user-stories/mission-input.md | pending |
+
+### Selected story
+- Story: OPS-STORY-003 — Publish the image on every merge to main
+- Bundle: docs/user-stories/operations.md
+- Scenarios: OPS-STORY-003-S1, OPS-STORY-003-S2, OPS-STORY-003-S3, OPS-INFRA-003.1-S1, OPS-INFRA-003.1-S2, OPS-INFRA-003.1-S4, OPS-INFRA-003.2-S1, OPS-INFRA-003.2-S2
+
+### Verification
+Authoritative suite: `docker build --target test -t kata-tests . && docker run --rm kata-tests` — build and run exit `0`; `51 passed`; no `FAILED`/`ERROR`.
+
+| Scenario ID | Evidence (test / BDD / script) | Result | Notes |
+|-------------|--------------------------------|--------|-------|
+| OPS-STORY-003-S1 | `scripts/verify/ops_story_003_s1.sh` | PASS | exit 0; merge run `ddecf8c` succeeded in 22 s; `latest` digest equals the SHA-tag digest; no manual approval text |
+| OPS-STORY-003-S2 | `scripts/verify/ops_story_003_s2.sh` with `PR=35` | PASS | exit 0; PR head `7ae1f52` run succeeded; no `docker push`/GHCR login; no PR tag in GHCR |
+| OPS-STORY-003-S3 | `tests/unit/infra/test_workflow.py` — workflow structure tests (publication gated on `build-and-test`, no push in checks job, no `continue-on-error`) | PASS | gating covered by workflow structure test, not run against main by design |
+| OPS-INFRA-003.1-S1 | `tests/unit/infra/test_workflow.py::test_ops_infra_003_1_s1_a_pull_request_run_checks_and_builds_but_never_publishes` | PASS | push trigger has no path filter; test build, contract-check and full suite run; runtime build but no push; publish confined to main and needs `build-and-test` |
+| OPS-INFRA-003.1-S2 | `tests/unit/infra/test_workflow.py::test_ops_infra_003_1_s2_a_merge_run_logs_in_and_pushes_both_image_tags` + merge run `46977761568` API/raw log | PASS | run/job conclusions success; raw log shows `docker push` SHA and `latest`; GHCR SHA and `latest` digests both `sha256:69af2995...`; no cloud command in workflow. `scripts/verify/ops_infra_003_1_s2.sh` exited 1 only because GitHub serves this older merge run as a consolidated legacy log (step names `UNKNOWN STEP`, runner banner `Cloud: AWS`), not because a scenario assertion failed |
+| OPS-INFRA-003.1-S4 | `scripts/verify/ops_infra_003_1_s4.sh` | PASS | exit 0; explicit `--target test` build/run green with `N passed`; default build CMD `uvicorn` not `pytest`; no cloud command |
+| OPS-INFRA-003.2-S1 | `tests/unit/infra/test_workflow.py::test_ops_infra_003_2_s1_a_failing_test_blocks_publication` | PASS | gating covered by workflow structure test, not run against main by design |
+| OPS-INFRA-003.2-S2 | `tests/unit/infra/test_workflow.py::test_ops_infra_003_2_s2_the_published_image_is_smoke_tested_after_pushing` + merge run `46977761568` jobs/raw log + local smoke | PASS | publish step "Smoke test published image" conclusion success; raw log records exact smoke body; local run of `ghcr.io/ouleg/agentic-sdlc-oleg-ponjevic:ddecf8c` returned the exact body. `scripts/verify/ops_infra_003_2_s2.sh` exited 1 only because the legacy consolidated log has no step names to grep |
+
+### Hand-off
+- Subagent: none
+- Scenarios sent: none
+- Report: not applicable
+- Commit SHAs: none
+
+### Re-verification (after hand-off)
+Not applicable — no hand-off was required.
+
+### Result
+- Result: implemented
+- Failing Scenario ID: none
+- Commit SHA: 1ee3d0c1c89339944ba8edd9f41eca80662e34a6
