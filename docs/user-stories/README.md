@@ -60,7 +60,7 @@ Ch. 6.2).
 
 | Story | Bundle written | Implemented |
 |-------|----------------|-------------|
-| `NAV-STORY-001` | ✅ | ⬜ |
+| `NAV-STORY-001` | ✅ | ✅ |
 | `NAV-STORY-002` | ✅ | ⬜ |
 | `INPUT-STORY-001` | ✅ | ⬜ |
 | `OPS-STORY-001` | ✅ | ⬜ |
