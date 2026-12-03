@@ -64,7 +64,7 @@ Ch. 6.2).
 | `NAV-STORY-002` | ✅ | ✅ |
 | `INPUT-STORY-001` | ✅ | ✅ |
 | `OPS-STORY-001` | ✅ | ✅ |
-| `OPS-STORY-002` | ✅ | ⬜ |
+| `OPS-STORY-002` | ✅ | ✅ |
 | `OPS-STORY-003` | ✅ | ✅ |
 | `OPS-STORY-004` | ✅ | ⬜ |
 | `INPUT-STORY-002` | ✅ | ⬜ |
