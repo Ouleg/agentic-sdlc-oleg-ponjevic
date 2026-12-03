@@ -213,3 +213,50 @@ Not applicable — no hand-off was required.
 - Result: implemented
 - Failing Scenario ID: none
 - Commit SHA: 1ee3d0c1c89339944ba8edd9f41eca80662e34a6
+
+## 2026-12-03T13:23:00Z — normal run (issue #43)
+
+### Queue
+| Priority | Story ID | Title | Bundle file | Status |
+|----------|----------|-------|-------------|--------|
+| 1 | NAV-STORY-001 | Execute a command sequence | docs/user-stories/navigation.md | implemented |
+| 2 | NAV-STORY-002 | Report blocked moves and keep executing | docs/user-stories/navigation.md | implemented |
+| 3 | INPUT-STORY-001 | Reject invalid mission input | docs/user-stories/mission-input.md | implemented |
+| 4 | OPS-STORY-003 | Publish the image on every merge to main | docs/user-stories/operations.md | implemented |
+| 5 | OPS-STORY-001 | Run a published image tag locally | docs/user-stories/operations.md | pending |
+| 6 | OPS-STORY-002 | Distinguish validation and unhandled errors | docs/user-stories/operations.md | pending |
+| 7 | OPS-STORY-004 | Keep the OpenAPI contract consistent with domain types | docs/user-stories/operations.md | pending |
+| 8 | INPUT-STORY-002 | Reject oversized request bodies | docs/user-stories/mission-input.md | pending |
+
+### Selected story
+- Story: OPS-STORY-001 — Run a published image tag locally
+- Bundle: docs/user-stories/operations.md
+- Scenarios: OPS-STORY-001-S1, OPS-STORY-001-S2, OPS-INFRA-001.1-S1, OPS-INFRA-001.1-S2, OPS-INFRA-001.1-S3, NAV-INFRA-001.3-S7, NAV-INFRA-001.1-S7, NAV-INFRA-001.2-S4
+
+### Verification
+Authoritative suite: `docker build --target test -t kata-tests . && docker run --rm kata-tests` — build and run exit `0`; `51 passed`; no `FAILED`/`ERROR`.
+
+| Scenario ID | Evidence (test / BDD / script) | Result | Notes |
+|-------------|--------------------------------|--------|-------|
+| OPS-STORY-001-S1 | `scripts/verify/ops_story_001_s1.sh` | PASS | exit 0; uncached `ghcr.io/ouleg/...:ddecf8c` pulled and started; no login/cloud credentials; status 200; exact body |
+| OPS-STORY-001-S2 | `scripts/verify/ops_story_001_s2.sh` | PASS | exit 0; `latest` bound to `127.0.0.1:8000`; status 200; exact body |
+| OPS-INFRA-001.1-S1 | `scripts/verify/ops_infra_001_1_s1.sh` | PASS | exit 0; pull shown, container ID printed, no local build |
+| OPS-INFRA-001.1-S2 | `scripts/verify/ops_infra_001_1_s2.sh` | PASS | exit 0; no second `Pulling` step; status 200; exact body |
+| OPS-INFRA-001.1-S3 | `scripts/verify/ops_infra_001_1_s3.sh` | PASS | exit 0; unpublished tag exits non-zero; no container; no local build |
+| NAV-INFRA-001.3-S7 | `scripts/verify/nav_infra_001_3_s7.sh` | PASS | exit 0; test image CMD `pytest`, runtime CMD `uvicorn`; test run `N passed` |
+| NAV-INFRA-001.1-S7 | `scripts/verify/nav_infra_001_1_s7.sh` | PASS | exit 0; default build CMD `uvicorn` not `pytest`; status 200; exact body; container running |
+| NAV-INFRA-001.2-S4 | `scripts/verify/nav_infra_001_2_s4.sh` | PASS | exit 0; published image logs one INFO `simulation_complete` line with `blocked_count` 0 |
+
+### Hand-off
+- Subagent: none
+- Scenarios sent: none
+- Report: not applicable
+- Commit SHAs: none
+
+### Re-verification (after hand-off)
+Not applicable — no hand-off was required.
+
+### Result
+- Result: implemented
+- Failing Scenario ID: none
+- Commit SHA: 75d2a876b30182dd49ca706f37b145c78b349eba
