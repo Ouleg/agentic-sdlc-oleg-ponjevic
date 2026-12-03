@@ -358,3 +358,51 @@ Not applicable — no hand-off was required.
 - Result: implemented
 - Failing Scenario ID: none
 - Commit SHA: 76dcf8581e67ce2ee0ca0ebe174fe2f8fc6fa0fb
+
+## 2026-12-03T13:26:47Z — normal run (issue #43)
+
+### Queue
+| Priority | Story ID | Title | Bundle file | Status |
+|----------|----------|-------|-------------|--------|
+| 1 | NAV-STORY-001 | Execute a command sequence | docs/user-stories/navigation.md | implemented |
+| 2 | NAV-STORY-002 | Report blocked moves and keep executing | docs/user-stories/navigation.md | implemented |
+| 3 | INPUT-STORY-001 | Reject invalid mission input | docs/user-stories/mission-input.md | implemented |
+| 4 | OPS-STORY-003 | Publish the image on every merge to main | docs/user-stories/operations.md | implemented |
+| 5 | OPS-STORY-001 | Run a published image tag locally | docs/user-stories/operations.md | implemented |
+| 6 | OPS-STORY-002 | Distinguish validation and unhandled errors | docs/user-stories/operations.md | implemented |
+| 7 | OPS-STORY-004 | Keep the OpenAPI contract consistent with domain types | docs/user-stories/operations.md | implemented |
+| 8 | INPUT-STORY-002 | Reject oversized request bodies | docs/user-stories/mission-input.md | pending |
+
+### Selected story
+- Story: INPUT-STORY-002 — Reject oversized request bodies
+- Bundle: docs/user-stories/mission-input.md
+- Scenarios: INPUT-STORY-002-S1, INPUT-STORY-002-S2, INPUT-BE-002.1-S1, INPUT-BE-002.1-S2, INPUT-BE-002.1-S3, NAV-INFRA-001.1-S6, NAV-INFRA-001.1-S7, NAV-INFRA-001.3-S5, NAV-INFRA-001.2-S7
+
+### Verification
+Authoritative suite: `docker build --target test -t kata-tests . && docker run --rm kata-tests` — build and run exit `0`; `51 passed`; no `FAILED`/`ERROR`.
+
+| Scenario ID | Evidence (test / BDD / script) | Result | Notes |
+|-------------|--------------------------------|--------|-------|
+| INPUT-STORY-002-S1 | BDD `tests/bdd/features/simulate.feature` — "A request body one byte over the 64 KiB cap is rejected" (`test_a_request_body_one_byte_over_the_64_kib_cap_is_rejected`) | PASS | 65441 `F` / 65537 bytes; status 413; exactly one `error` field; no result fields; subsequent valid request returns 200 |
+| INPUT-STORY-002-S2 | BDD `tests/bdd/features/simulate.feature` — "A request body exactly at the 64 KiB cap is served" (`test_a_request_body_exactly_at_the_64_kib_cap_is_served`) | PASS | 65440 `F` / 65536 bytes; status 200; final `(0,0)`/`N`; 65440 boundary blocks with indices `0..65439` |
+| INPUT-BE-002.1-S1 | `tests/unit/adapters/test_route.py::test_input_be_002_1_s1_oversized_body_returns_413_and_never_executes` | PASS | 65537 bytes; status 413; exactly one non-empty `error`; spy recorded zero `execute` calls |
+| INPUT-BE-002.1-S2 | `tests/unit/adapters/test_route.py::test_input_be_002_1_s2_body_at_the_cap_is_accepted` | PASS | 65536 bytes; status 200; `(0,0)`/`N`; 65440 entries, first `0`/boundary, last `65439`/boundary |
+| INPUT-BE-002.1-S3 | `tests/unit/adapters/test_route.py::test_input_be_002_1_s3_the_cap_is_documented_in_the_openapi_contract` | PASS | `/openapi.json` 200; `/simulate` `post` request body description contains `65536` |
+| NAV-INFRA-001.1-S6 | `scripts/verify/nav_infra_001_1_s6.sh` | PASS | exit 0; oversized request 413 with `error`; valid request 200 exact body; same container ID still running |
+| NAV-INFRA-001.1-S7 | `scripts/verify/nav_infra_001_1_s7.sh` | PASS | exit 0; default build CMD `uvicorn` not `pytest`; status 200 exact body; container running |
+| NAV-INFRA-001.3-S5 | `scripts/verify/nav_infra_001_3_s5.sh` | PASS | exit 0; `--target test` build/run green; test CMD `pytest` not `uvicorn`; `N passed`; no `FAILED`/`ERROR`/`ModuleNotFoundError`/`Uvicorn running on` |
+| NAV-INFRA-001.2-S7 | `scripts/verify/nav_infra_001_2_s7.sh` | PASS | exit 0; exactly one new WARNING `payload_too_large` line with non-empty `error` and `result` null; no simulation-complete entry |
+
+### Hand-off
+- Subagent: none
+- Scenarios sent: none
+- Report: not applicable
+- Commit SHAs: none
+
+### Re-verification (after hand-off)
+Not applicable — no hand-off was required.
+
+### Result
+- Result: implemented
+- Failing Scenario ID: none
+- Commit SHA: 6b9bd11b1c441247af88d73f35092fa8df40cf56
