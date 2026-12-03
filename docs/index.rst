@@ -43,9 +43,3 @@ test-driven workflow (Agentic SDLC course).
    :caption: Process:
 
    process/orchestrator-run-log
-
-Indices and tables
-==================
-
-* :ref:`genindex`
-* :ref:`search`
