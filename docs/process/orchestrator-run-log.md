@@ -260,3 +260,55 @@ Not applicable — no hand-off was required.
 - Result: implemented
 - Failing Scenario ID: none
 - Commit SHA: 75d2a876b30182dd49ca706f37b145c78b349eba
+
+## 2026-12-03T13:24:36Z — normal run (issue #43)
+
+### Queue
+| Priority | Story ID | Title | Bundle file | Status |
+|----------|----------|-------|-------------|--------|
+| 1 | NAV-STORY-001 | Execute a command sequence | docs/user-stories/navigation.md | implemented |
+| 2 | NAV-STORY-002 | Report blocked moves and keep executing | docs/user-stories/navigation.md | implemented |
+| 3 | INPUT-STORY-001 | Reject invalid mission input | docs/user-stories/mission-input.md | implemented |
+| 4 | OPS-STORY-003 | Publish the image on every merge to main | docs/user-stories/operations.md | implemented |
+| 5 | OPS-STORY-001 | Run a published image tag locally | docs/user-stories/operations.md | implemented |
+| 6 | OPS-STORY-002 | Distinguish validation and unhandled errors | docs/user-stories/operations.md | pending |
+| 7 | OPS-STORY-004 | Keep the OpenAPI contract consistent with domain types | docs/user-stories/operations.md | pending |
+| 8 | INPUT-STORY-002 | Reject oversized request bodies | docs/user-stories/mission-input.md | pending |
+
+### Selected story
+- Story: OPS-STORY-002 — Distinguish validation and unhandled errors
+- Bundle: docs/user-stories/operations.md
+- Scenarios: OPS-STORY-002-S1, OPS-STORY-002-S2, OPS-STORY-002-S3, OPS-BE-002.1-S1, OPS-BE-002.1-S2, OPS-BE-002.2-S1, OPS-BE-002.2-S2, OPS-BE-002.2-S3, NAV-INFRA-001.1-S5, NAV-INFRA-001.1-S7, NAV-INFRA-001.3-S5, NAV-INFRA-001.2-S5, NAV-INFRA-001.2-S6
+
+### Verification
+Authoritative suite: `docker build --target test -t kata-tests . && docker run --rm kata-tests` — build and run exit `0`; `51 passed`; no `FAILED`/`ERROR`.
+
+| Scenario ID | Evidence (test / BDD / script) | Result | Notes |
+|-------------|--------------------------------|--------|-------|
+| OPS-STORY-002-S1 | BDD `tests/bdd/features/errors.feature` — "A validation error returns 400 and one WARNING log entry" (`test_a_validation_error_returns_400_and_one_warning_log_entry`) | PASS | status 400; one `error` field containing `X`; one WARNING `validation_error` line with `result` null |
+| OPS-STORY-002-S2 | BDD `tests/bdd/features/errors.feature` — "An unhandled exception returns 500 and one ERROR log entry" (`test_an_unhandled_exception_returns_500_and_one_error_log_entry`) | PASS | status 500; exact internal-error body; no `boom` in response; one ERROR `unhandled_error` line with traceback |
+| OPS-STORY-002-S3 | BDD `tests/bdd/features/errors.feature` — "The two error classes are distinguishable by level and event alone" (`test_the_two_error_classes_are_distinguishable_by_level_and_event_alone`) | PASS | pairs `("WARNING","validation_error")` then `("ERROR","unhandled_error")` |
+| OPS-BE-002.1-S1 | `tests/unit/adapters/test_route.py::test_ops_be_002_1_s1_unhandled_exception_becomes_500_with_a_fixed_body` | PASS | status 500; body `{"error": "internal error"}`; no `boom` |
+| OPS-BE-002.1-S2 | `tests/unit/adapters/test_route.py::test_ops_be_002_1_s2_validation_error_stays_400_and_does_not_use_the_500_path` | PASS | status 400; one `error` containing `X`; `logger.warning` called; `logger.exception` not called |
+| OPS-BE-002.2-S1 | `tests/unit/adapters/test_logger.py::test_ops_be_002_2_s1_validation_warning_contains_the_mandatory_fields` | PASS | WARNING `validation_error`; `error` `unknown command X`; `result` null; `request_id`, `grid`, `start`, `command_count` 3, `duration_ms` |
+| OPS-BE-002.2-S2 | `tests/unit/adapters/test_logger.py::test_ops_be_002_2_s2_unhandled_error_entry_includes_the_traceback` | PASS | ERROR `unhandled_error` with all mandatory fields, `result` null, and traceback text including `RuntimeError: boom` |
+| OPS-BE-002.2-S3 | `tests/unit/adapters/test_logger.py::test_ops_be_002_2_s3_level_and_event_alone_separate_the_two_entries` | PASS | first pair `("WARNING","validation_error")`; second `("ERROR","unhandled_error")`; neither pair occurs in the other entry |
+| NAV-INFRA-001.1-S5 | `scripts/verify/nav_infra_001_1_s5.sh` | PASS | exit 0; invalid request 400; valid request 200 exact body; same container ID still running |
+| NAV-INFRA-001.1-S7 | `scripts/verify/nav_infra_001_1_s7.sh` | PASS | exit 0; default build CMD `uvicorn` not `pytest`; status 200 exact body; container running |
+| NAV-INFRA-001.3-S5 | `scripts/verify/nav_infra_001_3_s5.sh` | PASS | exit 0; `--target test` build/run green; `N passed`; no `FAILED`/`ERROR`/`ModuleNotFoundError` |
+| NAV-INFRA-001.2-S5 | `scripts/verify/nav_infra_001_2_s5.sh` | PASS | exit 0; exactly one new WARNING `validation_error` line with non-empty `error` and `result` null; no new INFO `simulation_complete` line |
+| NAV-INFRA-001.2-S6 | `scripts/verify/nav_infra_001_2_s6.sh` | PASS | exit 0; exactly one ERROR `unhandled_error` line on stdout with traceback text |
+
+### Hand-off
+- Subagent: none
+- Scenarios sent: none
+- Report: not applicable
+- Commit SHAs: none
+
+### Re-verification (after hand-off)
+Not applicable — no hand-off was required.
+
+### Result
+- Result: implemented
+- Failing Scenario ID: none
+- Commit SHA: ed879880ef5d10c35d5c63f898aa02861dbda9dc
