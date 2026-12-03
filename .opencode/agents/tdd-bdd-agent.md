@@ -1,6 +1,6 @@
 ---
 description: "TDD/BDD agent: implements kata features using strict RED-GREEN-REFACTOR discipline, one test at a time"
-mode: primary
+mode: subagent
 permissions:
   - action: read
     resource: "*"

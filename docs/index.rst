@@ -38,6 +38,12 @@ test-driven workflow (Agentic SDLC course).
    user-stories/mission-input
    user-stories/operations
 
+.. toctree::
+   :maxdepth: 2
+   :caption: Process:
+
+   process/orchestrator-run-log
+
 Indices and tables
 ==================
 
